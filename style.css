@@ -591,3 +591,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .checkout-page .services-grid { grid-template-columns: 1fr; }
 .checkout-page .service-card p { margin-bottom: 14px; }
 #purchase-consents, #checkout-panel { scroll-margin-top: 90px; }
+
+/* CLIENT REVIEW */
+.review { max-width: 720px; margin: 0 auto; padding: 40px 32px; border: 1px solid var(--line); }
+.review blockquote p { font-family: var(--serif); font-size: 1.35rem; line-height: 1.5; color: var(--ink); }
+.review blockquote p + p { margin-top: 14px; }
+.review figcaption { margin-top: 24px; font-weight: 500; }
+.review small { display: block; margin-top: 4px; font-size: 0.88rem; font-weight: 400; color: var(--ink-soft); }
