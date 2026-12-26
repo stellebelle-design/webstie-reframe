@@ -14,6 +14,21 @@
     return ["on", "full"].includes(config.januaryOffer) ? config.januaryOffer : "off";
   }
 
+  // Until bookings open, pages show their "opens in January" version.
+  const bookingsOpen = config.bookingsOpen === true;
+  document.querySelectorAll("[data-bookings]").forEach((element) => {
+    element.hidden = element.dataset.bookings !== (bookingsOpen ? "open" : "soon");
+  });
+
+  const signUp = document.querySelector("#emailSignUp");
+  if (signUp && config.emailSignUp === true) {
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = "https://eomail5.com/form/660862b2-b74a-11f1-b448-7b91a51409b4.js";
+    script.dataset.form = "660862b2-b74a-11f1-b448-7b91a51409b4";
+    signUp.append(script);
+  }
+
   const offer = offerState();
   const sixMonth = config.showSixMonthPlan === true;
   document.querySelectorAll("[data-offer]").forEach((element) => {
@@ -30,7 +45,7 @@
   // The test-mode notice disappears by itself once a live Stripe key is in place.
   const stripeKey = window.REFRAME_STRIPE_PUBLISHABLE_KEY || "";
   document.querySelectorAll("[data-stripe-test-notice]").forEach((element) => {
-    element.hidden = stripeKey.startsWith("pk_live_");
+    element.hidden = !bookingsOpen || stripeKey.startsWith("pk_live_");
   });
 
   const nav = document.querySelector("#nav");

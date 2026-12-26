@@ -1,4 +1,16 @@
 (function initialiseReframeCheckout() {
+  if (window.REFRAME_SITE?.bookingsOpen !== true) return;
+
+  // Stripe only loads once bookings are open, so nobody gets its cookies before then.
+  const stripeReady = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://js.stripe.com/dahlia/stripe.js";
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("The payment form couldn't load. Please refresh the page and try again."));
+    document.head.append(script);
+  });
+  stripeReady.catch(() => {}); // the message is shown when someone tries to pay
+
   const status = document.querySelector("#checkout-status");
   const panel = document.querySelector("#checkout-panel");
   const products = document.querySelector("#checkout-products");
@@ -292,6 +304,7 @@
       }
       if (!data?.client_secret) throw new Error(data?.error || "Stripe did not return a checkout session.");
 
+      await stripeReady;
       const stripe = Stripe(window.REFRAME_STRIPE_PUBLISHABLE_KEY);
       const checkout = stripe.initCheckoutFormSdk({ clientSecret: data.client_secret, appearance });
       const form = checkout.createForm({ layout: "expanded" });

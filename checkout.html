@@ -9,14 +9,21 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&family=Petit+Formal+Script&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <script src="https://js.stripe.com/dahlia/stripe.js"></script>
 </head>
 <body>
   <header class="nav">
     <a href="index.html" class="nav-logo">reframe <em>life</em></a>
     <a class="nav-back" href="index.html">Back to website</a>
   </header>
-  <main class="checkout-page" style="max-width:760px;margin:8rem auto 5rem;padding:0 1.5rem;">
+<main class="page" data-bookings="soon">
+  <p class="eyebrow">Opening soon</p>
+  <h1>I open in <em>January</em></h1>
+  <p>You’ll be able to buy your programme here once I’m open. No payments are being taken at the moment.</p>
+  <p>If you have a question before then, email me at <a href="mailto:estelleschwarz74@gmail.com">estelleschwarz74@gmail.com</a>.</p>
+  <p style="margin-top:32px;"><a class="btn btn-primary" href="index.html">Back to website</a></p>
+</main>
+
+  <main class="checkout-page" data-bookings="open" hidden style="max-width:760px;margin:8rem auto 5rem;padding:0 1.5rem;">
     <p class="eyebrow">PAY SECURELY</p>
     <h1>Your <em>programme</em></h1>
     <p>Check your programme below, then continue to secure checkout. Your payment details are entered directly into Stripe's secure form.</p>
