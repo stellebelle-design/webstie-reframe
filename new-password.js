@@ -15,14 +15,20 @@
     errorMessage.hidden = false;
   }
 
-  const expired = "This link has expired. Please email estelleschwarz74@gmail.com for a new one.";
+  function showExpired() {
+    const link = document.createElement("a");
+    link.href = "forgot-password.html";
+    link.textContent = "Ask for a new one";
+    errorMessage.replaceChildren("This link has expired. ", link, ".");
+    errorMessage.hidden = false;
+  }
 
   async function start() {
     if (!client) return showError("This page hasn’t loaded properly. Please refresh and try again.");
     const { data, error } = await client.auth.getSession();
     if (!fromResetEmail || error || !data.session) {
       button.disabled = true;
-      showError(expired);
+      showExpired();
     }
   }
 

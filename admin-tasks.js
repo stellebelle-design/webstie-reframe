@@ -200,7 +200,7 @@
   (checkins||[]).forEach(item=>{
    if(!String(item.coach_feedback||"").trim()){
     const key="weekly-checkin-feedback:"+item.id;
-    desired.set(key,{source_key:key,title:"Respond to "+(clientNames.get(item.user_id)||"client")+"'s weekly check-in",category:"Client follow-up",details:item.support_needed?"Would like support with: "+item.support_needed:"",user_id:item.user_id,due_date:window.reframeWorkingDaysAfter(item.created_at,2)});
+    desired.set(key,{source_key:key,title:"Respond to "+(clientNames.get(item.user_id)||"client")+"'s weekly check-in",category:"Client follow-up",details:item.support_needed?"They’ve asked for some support this week.":"",user_id:item.user_id,due_date:window.reframeWorkingDaysAfter(item.created_at,2)});
    }
   });
 

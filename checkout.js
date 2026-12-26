@@ -95,6 +95,7 @@
     confirmPasswordLabel.hidden = !signingUp;
     confirmPasswordInput.hidden = !signingUp;
     confirmPasswordInput.required = signingUp;
+    document.querySelector("#forgot-password").hidden = signingUp;
     passwordInput.autocomplete = signingUp ? "new-password" : "current-password";
     createButton.textContent = signingUp ? "Create account" : "Sign in";
     signInButton.textContent = signingUp ? "I already have an account" : "Create a new account";

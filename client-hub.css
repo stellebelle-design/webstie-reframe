@@ -715,3 +715,5 @@
 .hub-admin-mode .admin-tool-group>summary>span:first-child{font-size:1.4rem}
 .hub-admin-mode .admin-panel label{letter-spacing:0;text-transform:none}
 .hub-admin-mode .admin-client-status[data-status="active"]{background:var(--cream-deep);color:var(--ink)}
+.login-forgot{margin:16px 0 0;text-align:center;font-size:.95rem}
+.login-forgot a{text-decoration:underline;text-underline-offset:3px}

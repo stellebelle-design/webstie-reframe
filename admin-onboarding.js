@@ -139,7 +139,7 @@
           task_type:"workflow",
           title:"Respond to "+clientName+"'s weekly check-in",
           category:"Client follow-up",
-          details:item.support_needed?"Would like support with: "+item.support_needed:"",
+          details:item.support_needed?"They’ve asked for some support this week.":"",
           user_id:item.user_id,
           due_date:dueDate,
           status:"open",
