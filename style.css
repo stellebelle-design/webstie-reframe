@@ -554,7 +554,17 @@ button.btn:disabled { opacity: 0.6; cursor: wait; }
 .offer-prices strong { font-family: var(--serif); font-weight: 500; font-size: 2.6rem; line-height: 1.1; }
 .offer-prices small { color: var(--ink-soft); font-size: 0.85rem; }
 .offer-terms { margin-top: 26px; font-size: 0.85rem; }
-.programme-offer { font-size: 0.92rem; font-weight: 500; color: var(--ink); }
+.programme-card > .programme-offer { align-self: stretch; margin: auto 0 20px; padding: 20px 22px; background: var(--sand); }
+.programme-offer p { color: var(--ink); }
+.programme-offer-label { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.programme-offer-price { font-family: var(--serif); font-size: 3rem; line-height: 1.25; }
+.programme-offer-price span { display: inline-block; font-family: var(--sans); font-size: 0.95rem; line-height: 1.6; }
+.programme-card:has(.programme-offer:not([hidden])) { border: 2px solid var(--stone); }
+.programme-quote { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 18px; padding: 48px 40px; }
+.programme-quote blockquote p { font-family: var(--serif); font-size: 1.7rem; line-height: 1.35; color: var(--ink); }
+.programme-quote figcaption { font-weight: 500; }
+.programme-quote small { display: block; margin-top: 4px; font-size: 0.88rem; font-weight: 400; color: var(--ink-soft); }
+.programme-quote a { font-size: 0.92rem; text-decoration: underline; text-underline-offset: 3px; }
 .footer-links { margin-top: 10px; font-size: 0.82rem; }
 .footer-links a { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 480px) { .offer-prices { grid-template-columns: 1fr; } }
@@ -598,3 +608,4 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .review blockquote p + p { margin-top: 14px; }
 .review figcaption { margin-top: 24px; font-weight: 500; }
 .review small { display: block; margin-top: 4px; font-size: 0.88rem; font-weight: 400; color: var(--ink-soft); }
+#reviews { scroll-margin-top: 60px; }

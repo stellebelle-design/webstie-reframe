@@ -13,6 +13,10 @@
   document.querySelectorAll("[data-offer]").forEach((element) => {
     element.hidden = element.dataset.offer !== offer;
   });
+  // While the offer is on, its panel shows the usual price too.
+  document.querySelectorAll("[data-usual-price]").forEach((element) => {
+    element.hidden = offer === "on";
+  });
   document.querySelectorAll("[data-six-month]").forEach((element) => {
     element.hidden = element.dataset.sixMonth !== (sixMonth ? "on" : "off");
   });
