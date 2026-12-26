@@ -11,7 +11,7 @@
 const alerts: Record<string, { subject: string; text: string }> = {
   enquiries: {
     subject: "New Reframe Life enquiry",
-    text: "Someone has filled in your “Tell me about you” form. You promise a reply within two working days.\n\nRead it in Supabase: Table Editor, then enquiries.",
+    text: "Someone has filled in your “Tell me about you” form. You promise a reply within two working days.\n\nRead it in Applications in your admin hub: https://stellebelle-design.github.io/reframe-life-preview/client-hub.html",
   },
   plan_end_requests: {
     subject: "Reply within 24 hours: someone has asked to end their plan",

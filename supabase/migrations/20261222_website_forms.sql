@@ -15,10 +15,17 @@ create table if not exists public.enquiries (
   is_adult boolean not null check (is_adult)
 );
 
+-- What Estelle decided, saved from Applications in her admin hub (reframe-life-preview: admin-applications.js).
+alter table public.enquiries
+  add column if not exists status text not null default 'new' check (status in ('new','accepted','declined')),
+  add column if not exists decided_at timestamptz,
+  add column if not exists accepted_plan text check (accepted_plan in ('coaching_4_week','coaching_8_week','coaching_12_week','coaching_6_month')),
+  add column if not exists january_price boolean not null default false;
+
 alter table public.enquiries enable row level security;
 
 revoke all on public.enquiries from anon, authenticated;
--- id and created_at are left out so visitors can't set them.
+-- id, created_at and the decision columns are left out so visitors can't set them.
 grant insert (name, email, plan, goal, normal_week, exercise, question, is_adult)
   on public.enquiries to anon, authenticated;
 grant select, update, delete on public.enquiries to authenticated;
