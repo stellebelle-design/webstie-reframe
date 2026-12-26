@@ -41,7 +41,7 @@
 
   // Must match TERMS_VERSION in supabase/functions/create-checkout-session/index.ts,
   // and the "Last updated" date in terms.html.
-  const TERMS_VERSION = "2026-12-22";
+  const TERMS_VERSION = "2026-12-26";
 
   // The £30 programme can be bought straight away. Coaching starts with the
   // "Tell me about you" form, so a coaching plan only appears when someone opens
@@ -63,6 +63,16 @@
   if (januaryOffer) {
     document.querySelector(`[data-price="${visibleProduct}"]`).textContent = januaryPrices[visibleProduct];
   }
+
+  // The £25 January price for the one-off programme ends after ten sales. The server
+  // checks it again, and refuses to start a payment at a price that isn't on this page.
+  let programmeOffer = false;
+  function showProgrammePrice(available) {
+    programmeOffer = available;
+    document.querySelector('[data-price="personalised_programme"]').textContent = available ? "£25 (usually £30)" : "£30";
+  }
+  const programmeOfferChecked = window.reframeProgrammeOffer.then(showProgrammePrice);
+
   document.querySelector("#coaching-note").hidden = visibleProduct !== "personalised_programme";
   const config = window.REFRAME_SUPABASE_CONFIG;
   const supabase = window.supabase && config?.url && config?.publishableKey
@@ -228,6 +238,8 @@
         showAccountStatus("Please sign in before choosing a programme.", true);
         return;
       }
+      await programmeOfferChecked;
+      showStatus("");
       chosenProductKey = button.dataset.product;
       termsAccepted.checked = false;
       ageConfirmed.checked = false;
@@ -284,6 +296,7 @@
         termsVersion: TERMS_VERSION,
         ageConfirmed: true,
         januaryOffer,
+        programmeOffer: chosenProductKey === "personalised_programme" && programmeOffer,
         earlyServiceStartRequested: earlyServiceStart.checked,
         earlyDigitalSupplyConsent: earlyDigitalSupply.checked,
         digitalCancellationRightAcknowledged: earlyDigitalSupply.checked
@@ -298,6 +311,11 @@
           if (response && typeof response.json === "function") {
             const body = await response.json();
             if (body?.error) detail = body.error;
+            // The price has changed since this page opened: show it, and let them decide again.
+            if (typeof body?.programmeOffer === "boolean") {
+              showProgrammePrice(body.programmeOffer);
+              consentPanel.hidden = true;
+            }
           }
         } catch (_) {}
         throw new Error(detail);

@@ -25,7 +25,7 @@ const products = {
 type ProductKey = keyof typeof products;
 
 // Must match TERMS_VERSION in checkout.js.
-const TERMS_VERSION = "2026-12-22";
+const TERMS_VERSION = "2026-12-26";
 
 const januaryOfferUnavailable =
   "The January price isn't available for this order. Please email estelleschwarz74@gmail.com and I'll help.";
@@ -33,6 +33,30 @@ const januaryOfferUnavailable =
 // January offer: £20 off either plan. The coupon in Stripe holds the limits
 // (five redemptions in total, ends 31 January 2027), so both plans share them.
 const januaryOfferProducts = new Set<ProductKey>(["coaching_4_week", "coaching_8_week"]);
+
+// January price for the one-off programme: £5 off for the first ten sales. Its own
+// coupon holds the limits (ten redemptions, ends 31 January 2027).
+const programmeOfferStarts = Date.UTC(2027, 0, 1);
+const programmeOfferEnds = Date.UTC(2027, 1, 1);
+
+async function programmeOfferAvailable(stripe: Stripe, couponId?: string) {
+  if (!couponId || Date.now() < programmeOfferStarts || Date.now() >= programmeOfferEnds) return false;
+  try {
+    return (await stripe.coupons.retrieve(couponId)).valid === true;
+  } catch (error) {
+    if ((error as { code?: string }).code === "resource_missing") return false; // the coupon was deleted
+    throw error;
+  }
+}
+
+// The page showed a different price from the one we'd charge, so nothing is started.
+const programmePriceChanged = (available: boolean, headers: Record<string, string>) =>
+  Response.json({
+    programmeOffer: available,
+    error: available
+      ? "The January price is available, so this programme is £25. You haven't been charged. Please continue again at the new price."
+      : "The January price has ended, so this programme is now £30. You haven't been charged. Please continue again if you'd like to go ahead.",
+  }, { status: 409, headers });
 
 Deno.serve(async (req) => {
   const corsHeaders = corsHeadersFor(req.headers.get("origin"));
@@ -44,6 +68,7 @@ Deno.serve(async (req) => {
     return Response.json({ error: "Method not allowed." }, { status: 405, headers: corsHeaders });
   }
 
+  let buyingProgramme = false;
   try {
     const secretKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!secretKey) {
@@ -116,11 +141,21 @@ Deno.serve(async (req) => {
       apiVersion: "2026-03-25.dahlia" as never,
     });
 
+    buyingProgramme = productKey === "personalised_programme";
+    const programmeCoupon = Deno.env.get("STRIPE_PROGRAMME_COUPON")?.trim();
+    const programmeOffer = buyingProgramme && await programmeOfferAvailable(stripe, programmeCoupon);
+    if (buyingProgramme && programmeOffer !== (body?.programmeOffer === true)) {
+      return programmePriceChanged(programmeOffer, corsHeaders);
+    }
+    const coupon = januaryOffer ? januaryCoupon : programmeOffer ? programmeCoupon : undefined;
+
     const sessionParams = {
       ui_mode: "form",
       mode: product.mode,
       line_items: [{ price: priceId, quantity: 1 }],
-      ...(januaryOffer ? { discounts: [{ coupon: januaryCoupon }] } : {}),
+      ...(coupon ? { discounts: [{ coupon }] } : {}),
+      // An unpaid £25 checkout closes after about half an hour, the shortest Stripe allows.
+      ...(programmeOffer ? { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 } : {}),
       billing_address_collection: "auto",
       phone_number_collection: { enabled: false },
       automatic_tax: { enabled: false },
@@ -163,9 +198,10 @@ Deno.serve(async (req) => {
     return Response.json({ client_secret: session.client_secret }, { headers: corsHeaders });
   } catch (error) {
     console.error("Stripe Checkout session creation failed:", error);
-    // Stripe refuses a coupon that has been used five times or has passed its end date.
+    // Stripe refuses a coupon that has reached its limit or passed its end date.
     const stripeError = error as { code?: string; param?: string };
     if (stripeError?.code === "coupon_expired" || stripeError?.param?.startsWith("discounts")) {
+      if (buyingProgramme) return programmePriceChanged(false, corsHeaders);
       return Response.json({ error: januaryOfferUnavailable }, { status: 400, headers: corsHeaders });
     }
     return Response.json({ error: "We couldn't start secure checkout. Please try again or contact Reframe Life." }, { status: 500, headers: corsHeaders });
