@@ -112,19 +112,24 @@ Deno.serve(async (req) => {
     const entries: Entry[] = [];
     for await (const entry of stripe.balanceTransactions.list({ limit: 100, currency: "gbp" })) entries.push(entry);
 
-    // The coupon counts paid January places, across both plans.
-    let january = null;
-    const couponId = Deno.env.get("STRIPE_JANUARY_COUPON")?.trim();
-    if (couponId) {
+    // Each coupon counts the January places that have been paid for.
+    const places = async (secretName: string) => {
+      const couponId = Deno.env.get(secretName)?.trim();
+      if (!couponId) return null;
       try {
         const coupon = await stripe.coupons.retrieve(couponId);
-        january = { used: coupon.times_redeemed, max: coupon.max_redemptions };
+        return { used: coupon.times_redeemed, max: coupon.max_redemptions };
       } catch (error) {
-        console.error("January coupon could not be read:", error);
+        console.error(`${secretName} could not be read:`, error);
+        return null;
       }
-    }
+    };
+    const [january, programme] = await Promise.all([
+      places("STRIPE_JANUARY_COUPON"), // 4 and 8 weeks of coaching
+      places("STRIPE_PROGRAMME_COUPON"), // One-off programme
+    ]);
 
-    return Response.json({ live: /^[a-z]+_live_/.test(secretKey), months: addUp(entries), january }, { headers });
+    return Response.json({ live: /^[a-z]+_live_/.test(secretKey), months: addUp(entries), january, programme }, { headers });
   } catch (error) {
     console.error("Business summary failed:", error);
     return Response.json({ error: "The figures couldn't be loaded." }, { status: 500, headers });
