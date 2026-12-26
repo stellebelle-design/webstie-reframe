@@ -25,9 +25,7 @@
       </div>
       <p id="googleDriveStatus" class="admin-status" role="status" aria-live="polite">Google Drive is not connected yet.</p>
       <div id="googleDriveSelection" class="submission-answer" hidden></div>`;
-    const onboarding = panel.querySelector(".onboarding-admin-wrap");
-    if (onboarding) onboarding.parentNode.insertBefore(card, onboarding);
-    else panel.append(card);
+    (panel.querySelector('[data-place="settings"]') || panel).append(card);
 
     const connect = card.querySelector("#googleDriveConnect");
     const choose = card.querySelector("#googleDriveChoose");

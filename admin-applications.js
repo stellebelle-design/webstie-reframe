@@ -89,7 +89,7 @@ Reframe Life Coaching`
     }
     Object.assign(item, data);
     render();
-    window.loadAdminOverview?.();
+    window.refreshAdminToday?.();
   }
 
   // The reply form that opens under an application after Accept or Decline.
