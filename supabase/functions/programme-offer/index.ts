@@ -17,7 +17,9 @@ let remembered = { available: false, until: 0 };
 
 async function isAvailable() {
   const couponId = Deno.env.get("STRIPE_PROGRAMME_COUPON")?.trim();
-  if (!couponId || Date.now() < offerStarts || Date.now() >= offerEnds) return false;
+  // In Stripe test mode the offer works before January too, so it can be tried out.
+  const testMode = /^[a-z]+_test_/.test(Deno.env.get("STRIPE_SECRET_KEY") ?? "");
+  if (!couponId || (!testMode && Date.now() < offerStarts) || Date.now() >= offerEnds) return false;
   if (Date.now() < remembered.until) return remembered.available;
 
   const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { httpClient: Stripe.createFetchHttpClient() });

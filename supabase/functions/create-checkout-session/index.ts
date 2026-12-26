@@ -39,8 +39,9 @@ const januaryOfferProducts = new Set<ProductKey>(["coaching_4_week", "coaching_8
 const programmeOfferStarts = Date.UTC(2027, 0, 1);
 const programmeOfferEnds = Date.UTC(2027, 1, 1);
 
-async function programmeOfferAvailable(stripe: Stripe, couponId?: string) {
-  if (!couponId || Date.now() < programmeOfferStarts || Date.now() >= programmeOfferEnds) return false;
+// In Stripe test mode the offer works before January too, so it can be tried out.
+async function programmeOfferAvailable(stripe: Stripe, testMode: boolean, couponId?: string) {
+  if (!couponId || (!testMode && Date.now() < programmeOfferStarts) || Date.now() >= programmeOfferEnds) return false;
   try {
     return (await stripe.coupons.retrieve(couponId)).valid === true;
   } catch (error) {
@@ -143,7 +144,7 @@ Deno.serve(async (req) => {
 
     buyingProgramme = productKey === "personalised_programme";
     const programmeCoupon = Deno.env.get("STRIPE_PROGRAMME_COUPON")?.trim();
-    const programmeOffer = buyingProgramme && await programmeOfferAvailable(stripe, programmeCoupon);
+    const programmeOffer = buyingProgramme && await programmeOfferAvailable(stripe, /^[a-z]+_test_/.test(secretKey), programmeCoupon);
     if (buyingProgramme && programmeOffer !== (body?.programmeOffer === true)) {
       return programmePriceChanged(programmeOffer, corsHeaders);
     }
