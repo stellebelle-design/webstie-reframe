@@ -15,7 +15,7 @@ create table if not exists public.enquiries (
   is_adult boolean not null check (is_adult)
 );
 
--- What Estelle decided, saved from Applications in her admin hub (reframe-life-preview: admin-applications.js).
+-- What Estelle decided, saved from Applications in her admin hub (admin-applications.js).
 alter table public.enquiries
   add column if not exists status text not null default 'new' check (status in ('new','accepted','declined')),
   add column if not exists decided_at timestamptz,

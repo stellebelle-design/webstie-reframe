@@ -1,5 +1,11 @@
 // Shared by every public page: applies site-config.js and runs the phone menu.
 (function () {
+  // Password reset emails open the home page, so pass them on to the right page.
+  if (window.location.hash.includes("type=recovery") && !window.location.pathname.endsWith("/new-password.html")) {
+    window.location.replace("new-password.html" + window.location.search + window.location.hash);
+    return;
+  }
+
   const config = window.REFRAME_SITE || {};
   const offerEnds = Date.UTC(2027, 1, 1); // midnight UK time at the end of 31 January 2027
 
