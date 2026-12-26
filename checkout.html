@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&family=Petit+Formal+Script&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261226-5">
 </head>
 <body>
   <header class="nav">
@@ -50,7 +50,7 @@
       </div>
     </section>
     <p id="coaching-note">Looking for coaching instead? <a href="get-started.html" style="text-decoration:underline;">Tell me a bit about yourself first</a>. There’s nothing to pay at that point.</p>
-    <p class="checkout-test-notice" data-stripe-test-notice style="text-align:left;">Website preview: checkout is currently in Stripe Test mode. No real payments will be taken.</p>
+    <p class="checkout-test-notice" data-stripe-test-notice hidden style="text-align:left;">Website preview: checkout is currently in Stripe Test mode. No real payments will be taken.</p>
     <div id="checkout-products" class="services-grid" style="margin:2rem 0;" hidden>
       <article class="service-card"><h3>Personalised Training Programme</h3><p>A one-off training plan tailored to your goals, experience, lifestyle and available equipment. Includes exercises, sets, reps, rest guidance, a suggested weekly structure, progression guidance and suitable alternatives where appropriate. Your completed plan is shared through your Client Hub, and you can ask questions about the programme if you need anything clarified.</p><p>This is a standalone plan, not ongoing coaching; weekly check-ins, regular adjustments and ongoing one-to-one support are not included.</p><strong data-price="personalised_programme">£30</strong><p><button class="btn btn-primary" data-product="personalised_programme">Continue</button></p></article>
       <article class="service-card"><h3>4-Week Coaching</h3><p>Four weeks of personalised coaching, including weekly check-ins, a programme review at the end of the four weeks, ongoing guidance, adjustments, Client Hub access and one-to-one chat support.</p><strong data-price="coaching_4_week">£119</strong><p><button class="btn btn-primary" data-product="coaching_4_week">Continue</button></p></article>
@@ -99,10 +99,10 @@
     <p style="font-size:.9rem;"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms &amp; Conditions</a></p>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="stripe-config.js"></script>
-  <script src="site-config.js"></script>
-  <script src="site.js"></script>
-  <script src="checkout.js"></script>
+  <script src="supabase-config.js?v=20261226-5"></script>
+  <script src="stripe-config.js?v=20261226-5"></script>
+  <script src="site-config.js?v=20261226-5"></script>
+  <script src="site.js?v=20261226-5"></script>
+  <script src="checkout.js?v=20261226-5"></script>
 </body>
 </html>
