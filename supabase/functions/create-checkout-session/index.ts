@@ -1,4 +1,5 @@
 import Stripe from "npm:stripe@latest";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
   "https://www.reframelifecoaching.co.uk",
@@ -78,24 +79,19 @@ Deno.serve(async (req) => {
 
     const authorization = req.headers.get("authorization") || "";
     const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
-    const supabaseUrl = Deno.env.get("PROJECT_URL") || Deno.env.get("SUPABASE_URL");
-    const supabaseKey = Deno.env.get("PROJECT_ANON_KEY") || Deno.env.get("PROJECT_SERVICE_ROLE_KEY");
-    if (!bearer || !supabaseUrl || !supabaseKey) {
+    if (!bearer) {
       return Response.json({ error: "Please sign in before starting checkout." }, { status: 401, headers: corsHeaders });
     }
 
-    const authResponse = await fetch(new URL("/auth/v1/user", supabaseUrl), {
-      headers: {
-        "apikey": supabaseKey,
-        "Authorization": "Bearer " + bearer,
-      },
-    });
-    if (!authResponse.ok) {
-      return Response.json({ error: "Your sign-in has expired. Please sign in again." }, { status: 401, headers: corsHeaders });
+    const supabase = createClient(Deno.env.get("PROJECT_URL")!, Deno.env.get("PROJECT_SERVICE_ROLE_KEY")!);
+    const { data: { user }, error: authError } = await supabase.auth.getUser(bearer);
+    if (authError) console.error("Sign-in check failed:", authError.status, authError.message);
+    // 401 means Supabase refused our own key, so signing in again wouldn't help.
+    if (authError?.status === 401) {
+      return Response.json({ error: "We couldn't check your sign-in because of a problem on our side. Please contact Reframe Life." }, { status: 500, headers: corsHeaders });
     }
-    const user = await authResponse.json();
-    if (!user?.id || !user?.email) {
-      return Response.json({ error: "We couldn't verify your account. Please sign in again." }, { status: 401, headers: corsHeaders });
+    if (!user?.email) {
+      return Response.json({ error: "We couldn't verify your sign-in. Please sign out and sign in again." }, { status: 401, headers: corsHeaders });
     }
 
     const body = await req.json();
