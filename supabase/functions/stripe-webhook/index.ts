@@ -46,14 +46,18 @@ async function syncClientAccess(userId: string) {
 // The six-month plan is six payments of £99 and then stops. Checkout can only
 // start an open-ended subscription, so a schedule is attached here to end it.
 // Safe to run again if Stripe resends the event.
+// create-checkout-session starts the plan in Stripe's "flexible" billing mode, which
+// older API versions can't change, so these calls name the same version as it does.
+const billingApi = { apiVersion: "2026-03-25.dahlia" };
+
 async function endAfterSixPayments(subscriptionId: string) {
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
   const scheduleId = typeof subscription.schedule === "string"
     ? subscription.schedule
     : subscription.schedule?.id;
   const schedule = scheduleId
-    ? await stripe.subscriptionSchedules.retrieve(scheduleId)
-    : await stripe.subscriptionSchedules.create({ from_subscription: subscriptionId });
+    ? await stripe.subscriptionSchedules.retrieve(scheduleId, billingApi)
+    : await stripe.subscriptionSchedules.create({ from_subscription: subscriptionId }, billingApi);
 
   if (schedule.end_behavior === "cancel") return;
 
@@ -62,14 +66,14 @@ async function endAfterSixPayments(subscriptionId: string) {
     phases: [
       {
         start_date: schedule.phases[0].start_date,
-        iterations: 6,
+        duration: { interval: "month", interval_count: 6 },
         items: subscription.items.data.map((item) => ({
           price: item.price.id,
           quantity: item.quantity,
         })),
       },
     ],
-  });
+  } as unknown as Stripe.SubscriptionScheduleUpdateParams, billingApi);
 }
 
 // Update the coaching purchase when Stripe reports
@@ -332,7 +336,8 @@ Deno.serve(async (req) => {
 
     // Handle completed full refunds; partial refunds retain access.
     if (event.type === "charge.refunded") {
-      const charge = event.data.object as Stripe.Charge;
+      // Fetched again because newer Stripe events leave out the charge's invoice.
+      const charge = await stripe.charges.retrieve((event.data.object as Stripe.Charge).id);
       await handleRefund(charge);
     }
 
