@@ -79,14 +79,14 @@ Deno.serve(async (req) => {
     const authorization = req.headers.get("authorization") || "";
     const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
     const supabaseUrl = Deno.env.get("PROJECT_URL") || Deno.env.get("SUPABASE_URL");
-    const supabaseAnonKey = Deno.env.get("PROJECT_ANON_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-    if (!bearer || !supabaseUrl || !supabaseAnonKey) {
+    const supabaseKey = Deno.env.get("PROJECT_ANON_KEY") || Deno.env.get("PROJECT_SERVICE_ROLE_KEY");
+    if (!bearer || !supabaseUrl || !supabaseKey) {
       return Response.json({ error: "Please sign in before starting checkout." }, { status: 401, headers: corsHeaders });
     }
 
     const authResponse = await fetch(new URL("/auth/v1/user", supabaseUrl), {
       headers: {
-        "apikey": supabaseAnonKey,
+        "apikey": supabaseKey,
         "Authorization": "Bearer " + bearer,
       },
     });
@@ -150,6 +150,10 @@ Deno.serve(async (req) => {
     }
     const coupon = januaryOffer ? januaryCoupon : programmeOffer ? programmeCoupon : undefined;
 
+    const origin = req.headers.get("origin");
+    const site = origin && allowedOrigins.has(origin) ? origin : "https://www.reframelifecoaching.co.uk";
+    const returnUrl = `${site}/order-confirmed.html?programme=${productKey}&session_id={CHECKOUT_SESSION_ID}`;
+
     const sessionParams = {
       ui_mode: "form",
       mode: product.mode,
@@ -157,11 +161,8 @@ Deno.serve(async (req) => {
       ...(coupon ? { discounts: [{ coupon }] } : {}),
       // An unpaid £25 checkout closes after about half an hour, the shortest Stripe allows.
       ...(programmeOffer ? { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 } : {}),
-      billing_address_collection: "auto",
-      phone_number_collection: { enabled: false },
-      automatic_tax: { enabled: false },
-      submit_type: "auto",
-      integration_identifier: "custom_embedded_web_0001",
+      // Only used if a payment method sends the buyer to another site and back.
+      return_url: returnUrl,
       client_reference_id: user.id,
       customer_email: user.email,
       metadata: {
@@ -171,7 +172,6 @@ Deno.serve(async (req) => {
       },
       ...(product.mode === "subscription"
         ? {
-            payment_method_collection: "always" as const,
             subscription_data: {
               metadata: {
                 supabase_user_id: user.id,
