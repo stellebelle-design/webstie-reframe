@@ -60,6 +60,12 @@
    actions.append(button);
   };
   if(/^(programme-preparation|safety-record):/.test(task.source_key||"")&&!done)addOpenAction("Read answers","openAdminProgrammePreparationForTask");
+  if(task.source_key?.startsWith("safety-record:")&&!done){
+   // Google asks to make a copy, so the blank stays blank. It's a private file in Estelle's Drive, opened in the business account.
+   const blank=el("a","admin-save","Open a blank record");blank.target="_blank";blank.rel="noopener noreferrer";
+   blank.href="https://docs.google.com/document/d/1Md4sGHDBsKB4SfqCAfUqmzo5k0jVQP0cJWUZL2GbuSI/copy?authuser=estelleschwarz74@gmail.com";
+   actions.append(blank);
+  }
   if(task.source_key?.startsWith("programme-preparation:")&&!done)addOpenAction("Their programme","openAdminProgrammeForTask");
   if(task.source_key?.startsWith("start-date:")&&!done)addOpenAction("Choose date","openAdminProgrammeForTask");
   if(task.source_key?.startsWith("finished:")&&!done){

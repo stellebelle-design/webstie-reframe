@@ -741,4 +741,4 @@
 @media(max-width:600px){.hub-admin-mode .hub-header .back-link{display:none}.business-table{font-size:.8125rem}.business-table :is(th,td){padding:10px 5px}}
 .hub-admin-mode .admin-task-actions a.admin-save{display:inline-flex;align-items:center}
 .admin-waiting{margin:6px 0 0;padding-left:20px;color:var(--ink-soft)}
-@media(max-width:600px){.hub-admin-mode .admin-task-row.no-tick:has(.admin-task-actions>:nth-child(2)) :is(.admin-task-due,.admin-task-actions){grid-column:1/-1}}
+@media(max-width:600px){.hub-admin-mode .admin-task-row.no-tick:has(.admin-task-actions>:nth-child(2)) :is(.admin-task-due,.admin-task-actions){grid-column:1/-1}.hub-admin-mode .admin-task-row:not(.no-tick):has(.admin-task-actions>:nth-child(2)) :is(.admin-task-due,.admin-task-actions){grid-column:2/-1}}
