@@ -557,10 +557,16 @@ async function handle(req: Request): Promise<Response> {
         }
         const firstName = String(copy.client_name || "").trim().split(/\s+/)[0];
         const emailMessage = "Hi " + (firstName && firstName !== "Client" ? firstName : "there") + ",\n\n" +
-          "Your programme is ready! On your phone, the easiest way to follow it and save your weights is in your client space: " +
-          "https://www.reframelifecoaching.co.uk/workout.html\n\nYou can also open it as a spreadsheet from this email. " +
-          "Have a read of the “before you start” notes first.\n\n" +
-          (linkWanted ? "You don’t need a Google account. The link opens your programme for anyone who has it, so please keep it to yourself.\n\n" : "") +
+          "Your programme is ready! It’s made to follow on your phone while you’re in the gym.\n\n" +
+          "Open this on your phone and sign in to your client space:\nhttps://www.reframelifecoaching.co.uk/workout.html\n\n" +
+          "How it works:\n" +
+          "1. Tap “Start workout”. Your exercises are in order.\n" +
+          "2. After each set, put in your weight and reps, then tap the tick. The rest timer starts by itself.\n" +
+          "3. If a machine’s taken, tap “Need a swap?”. If you’ve forgotten how to do something, tap “How to do it”.\n" +
+          "4. Tap “Finish workout” at the end to save it.\n\n" +
+          "Before your first session, read the “before you start” notes at home. The “Help” page shows you how to keep your workouts on your home screen.\n\n" +
+          "If you’d like to see it on a laptop, you can open it as a spreadsheet from this email. " +
+          (linkWanted ? "You don’t need a Google account. That link opens your programme for anyone who has it, so please keep it to yourself." : "") + "\n\n" +
           "If anything isn’t clear or won’t open, email me at estelleschwarz74@gmail.com.\n\nEstelle\nReframe Life Coaching";
         response = await fetch(fileUrl + "/permissions?" + new URLSearchParams({ sendNotificationEmail: "true", emailMessage, fields: "id" }), {
           method: "POST", headers, body: JSON.stringify({ type: "user", role: "writer", emailAddress: email }),

@@ -54,6 +54,8 @@ ${link}
 
 You’ll make an account first, then pay securely by card. After that, you’ll fill in a longer questionnaire so I can build everything around you. Then we’ll have a video call to talk it through, and once I have everything I need, I’ll send your plan within five working days.
 
+Your plan is made to follow on your phone while you’re in the gym. It shows you each exercise, times your rests and saves your weights.
+
 If you have any questions before you decide, just reply to this email.
 
 Estelle
