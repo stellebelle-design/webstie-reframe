@@ -115,7 +115,7 @@
    // Coaching clients have their first call before this, because it may add to what goes in the record.
    const recordKey=answered&&"safety-record:"+answered.id;
    if(answered&&!finished.has(recordKey)&&(shared||!plan||finished.has("first-call:"+x.id)))add(recordKey,{user_id:x.user_id,title:"Fill in [client]’s safety record",category:"Programme preparation",due_date:workingDays(answered.submitted_at,4),
-    details:(plan?"Do this after your call and before you write their plan.":"Do this before you write their programme.")+" Save a new copy for them, and keep it private."});
+    details:(plan?"Do this after your call and before you write their plan.":"Do this before you write their programme.")+" Put their name on it, and keep it private."});
 
    if(!shared){
     const messagesSent=(messages.data||[]).filter(m=>m.user_id===x.user_id&&m.communication_type==="Welcome message"&&dateKey(new Date(m.created_at))>=bought);
