@@ -52,7 +52,7 @@ Thank you for telling me about yourself and your goals. I’d love to coach you.
 I’m offering you ${plan.offer} for ${price}. You can read the details and pay here:
 ${link}
 
-You’ll make an account first, then pay securely by card. After that, you’ll fill in a longer questionnaire so I can build everything around you. Once I have it, I’ll send your plan within five working days.
+You’ll make an account first, then pay securely by card. After that, you’ll fill in a longer questionnaire so I can build everything around you. Then we’ll have a video call to talk it through, and once I have everything I need, I’ll send your plan within five working days.
 
 If you have any questions before you decide, just reply to this email.
 

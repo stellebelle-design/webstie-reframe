@@ -28,13 +28,13 @@
   welcome(name,oneOff,hasForm){
    return {subject:"Welcome to Reframe Life Coaching",body:"Hi "+name+",\n\nWelcome, I’m so pleased you’re here.\n\n"+
     (hasForm?"Thank you for filling in your questionnaire. I’ll read it carefully and build everything around you.":"The first step is your questionnaire, so I can build everything around you. You can fill it in here, using the login you made when you paid:\n"+site+"onboarding.html")+
-    "\n\nI’ll send your "+(oneOff?"programme":"plan")+" within five working days of getting your answers."+signOff};
+    (oneOff?"\n\nI’ll send your programme within five working days of getting your answers.":"\n\n"+(hasForm?"Next":"After that")+", we’ll have a video call to talk it all through. Once we’ve talked and I have everything I need, I’ll send your plan within five working days.")+signOff};
   },
   questionnaire(name){
    return {subject:"Your Reframe Life questionnaire",body:"Hi "+name+",\n\nWhen you have ten quiet minutes, could you fill in your questionnaire? I need it before I can start on your programme:\n"+site+"onboarding.html\n\nUse the login you made when you paid. If anything isn’t working or you’re not sure what to write, just reply and I’ll help."+signOff};
   },
   call(name){
-   return {subject:"Shall we book your first call?",body:"Hi "+name+",\n\nYour plan is ready, so let’s book our first video call and go through it together.\n\nWhich days and times usually suit you? Send me two or three and I’ll pick one."+signOff};
+   return {subject:"Shall we book your first call?",body:"Hi "+name+",\n\nThank you for filling in your questionnaire. Before I write your plan, I’d love to have a video call, so I can ask you a few questions and make sure it fits your life.\n\nWhich days and times usually suit you? Send me two or three and I’ll pick one."+signOff};
   },
   carryOn(name,end){
    return {subject:"What would you like to do next?",body:"Hi "+name+",\n\nYour plan finishes on "+longDate(end)+", and I’ve loved working with you.\n\nI’d like to hear how you’re feeling about it all, and whether you’d like to carry on. If you would, I’ll go through the options with you. If you’d rather carry on by yourself, that’s great too."+signOff};
@@ -61,7 +61,7 @@
     Returns jobs to save, emails to offer, wording that must not be saved, who we're waiting for, and refunded purchases. */
  window.reframeNextSteps=async({finished,names})=>{
   const jobs=[],email=new Map(),live=new Map(),waiting=[];
-  const [purchases,forms,readiness,schedules,messages,ended,accepted,endRequests,checkins,people]=await Promise.all([
+  const [purchases,forms,readiness,schedules,messages,ended,accepted,endRequests,people]=await Promise.all([
    db.from("client_purchases").select("id,user_id,product_key,payment_status,created_at").order("created_at",{ascending:false}),
    db.from("client_onboarding").select("purchase_id,submitted_at"),
    db.from("client_programme_readiness").select("purchase_id,is_ready,updated_at"),
@@ -70,10 +70,9 @@
    db.rpc("get_client_retention_schedule"),
    db.from("enquiries").select("id,name,email,accepted_plan,january_price,decided_at").eq("status","accepted"),
    db.from("plan_end_requests").select("id,name,email,message,created_at"),
-   db.from("client_checkins").select("user_id,created_at"),
    window.reframePeople()
   ]);
-  [purchases,forms,readiness,schedules,messages,ended,accepted,endRequests,checkins].forEach(r=>{if(r.error)throw r.error;});
+  [purchases,forms,readiness,schedules,messages,ended,accepted,endRequests].forEach(r=>{if(r.error)throw r.error;});
   const add=(key,job,mail)=>{jobs.push({source_key:key,details:"",user_id:null,...job});if(mail)email.set(key,mail);};
   const first=name=>name.trim().split(/\s+/)[0];
 
@@ -121,6 +120,9 @@
      const remindOn=workingDays(x.created_at,3);
      if(!finished.has("questionnaire-reminder:"+x.id)&&today()>=remindOn)next("questionnaire-reminder",{title:"Ask "+name+" for their questionnaire",category:"Communication",due_date:remindOn,details:"You can’t start their programme without it."},emails.questionnaire(hello));
      else waiting.push(name+" to fill in their questionnaire. They paid on "+shortDate(x.created_at)+".");
+    }else if(plan&&!finished.has("first-call:"+x.id)){
+     // Coaching clients talk to Estelle before she writes their plan, so she has everything she needs.
+     next("first-call",{title:"Book "+name+"’s first call",category:"Client follow-up",due_date:workingDays(answered.submitted_at,2),details:"Have this call before you write their plan. Tick this off once it’s booked."},emails.call(hello));
     }
     return; // Writing the programme is its own job, added in admin-tasks.js when the questionnaire arrives.
    }
@@ -135,9 +137,6 @@
    if(today()>=addDays(end,-7)&&!finished.has("carry-on:"+x.id)){
     next("carry-on",{title:"Ask "+name+" if they’d like to carry on",category:"Client follow-up",due_date:end,details:"Their plan finishes on "+shortDate(end)+"."},emails.carryOn(hello,end));return;
    }
-   // Once check-ins are coming in, the first call is behind them.
-   const underway=(checkins.data||[]).some(c=>c.user_id===x.user_id&&dateKey(new Date(c.created_at))>=start);
-   if(today()<end&&!underway&&!finished.has("first-call:"+x.id))next("first-call",{title:"Book "+name+"’s first call",category:"Client follow-up",due_date:start>today()?start:workingDays(shared.updated_at||new Date(),2),details:"Tick this off once it’s booked."},emails.call(hello));
   });
   const refunded=new Set((purchases.data||[]).filter(x=>x.payment_status==="refunded").map(x=>x.id));
   return {jobs,email,live,waiting,refunded};
