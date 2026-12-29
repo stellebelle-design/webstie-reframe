@@ -111,7 +111,7 @@
   window.openAdminProgrammePreparationForTask=async(sourceKey,userId)=>{
     window.showAdminSection?.("adminQuestionnaires");
     await load();
-    const id=String(sourceKey||"").slice("programme-preparation:".length);
+    const id=String(sourceKey||"").split(":").pop(); // From "programme-preparation:" or "safety-record:".
     const card=[...list.querySelectorAll("[data-onboarding-id]")].find(node=>node.dataset.onboardingId===id);
     if(!card)throw new Error("The questionnaire could not be found.");
     card.open=true;card.scrollIntoView({behavior:"smooth",block:"center"});
