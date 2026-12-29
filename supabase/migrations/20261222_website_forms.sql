@@ -29,6 +29,7 @@ revoke all on public.enquiries from anon, authenticated;
 grant insert (name, email, plan, goal, normal_week, exercise, question, is_adult)
   on public.enquiries to anon, authenticated;
 grant select, update, delete on public.enquiries to authenticated;
+grant select, insert, update, delete on public.enquiries to service_role;
 
 drop policy if exists "Anyone can send an enquiry" on public.enquiries;
 create policy "Anyone can send an enquiry" on public.enquiries
@@ -53,6 +54,7 @@ alter table public.plan_end_requests enable row level security;
 revoke all on public.plan_end_requests from anon, authenticated;
 grant insert (name, email, message) on public.plan_end_requests to anon, authenticated;
 grant select, update, delete on public.plan_end_requests to authenticated;
+grant select, insert, update, delete on public.plan_end_requests to service_role;
 
 drop policy if exists "Anyone can ask to end a plan" on public.plan_end_requests;
 create policy "Anyone can ask to end a plan" on public.plan_end_requests
