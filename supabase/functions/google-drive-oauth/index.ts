@@ -52,6 +52,70 @@ async function googleAccessToken(admin: any): Promise<string | null> {
   return tokens.access_token;
 }
 
+// Turns a client's "Programme" tab into plain data for the phone screens (workout.html, or a later app).
+// Columns are found by their headings, so rows and sessions can be added or removed freely.
+function readProgramme(rows: unknown[][]) {
+  const cell = (row: number, column: number) => column < 0 ? "" : String(rows[row]?.[column] ?? "").replace(/\s+/g, " ").trim();
+  const label = (row: number) => cell(row, 1).toLowerCase();
+  const find = (text: string) => rows.findIndex((_, row) => label(row) === text);
+  const beside = (text: string) => { const row = find(text); return row < 0 ? "" : cell(row, 2); };
+  const headers = rows.map((_, row) => row).filter((row) => label(row) === "exercise");
+  // A session's name is the last thing written above its headings.
+  const nameRow = headers.map((row) => { let above = row - 1; while (above >= 0 && !cell(above, 1)) above--; return above; });
+  const between = (from: number, to: number) => {
+    const lines: string[] = [];
+    if (from >= 0) for (let row = from + 1; row < to; row++) if (cell(row, 1)) lines.push(cell(row, 1));
+    return lines;
+  };
+  const sessions = headers.map((header, index) => {
+    const column = (start: string) => (rows[header] || []).findIndex((value) => String(value ?? "").trim().toLowerCase().startsWith(start));
+    const at = { sets: column("sets"), reps: column("reps"), rest: column("rest"), how: column("how"), swap: column("if you need") };
+    const exercises = [];
+    for (let row = header + 1; row < (nameRow[index + 1] ?? rows.length); row++) {
+      const name = cell(row, 1);
+      if (!name || name.includes("@")) continue; // An empty row, or the contact line at the bottom.
+      const counts = (cell(row, at.sets).match(/\d+/g) || []).map(Number);
+      const rest = cell(row, at.rest);
+      const swap = cell(row, at.swap);
+      const swaps = readSwaps(swap);
+      exercises.push({
+        name: name.slice(0, 120), sets: Math.min(Math.max(...counts, 1), 12), reps: cell(row, at.reps).slice(0, 60),
+        rest: rest.slice(0, 60), rest_seconds: readRest(rest), how: cell(row, at.how).slice(0, 2000),
+        swaps, swap_note: swaps.length ? "" : swap.slice(0, 1000),
+      });
+    }
+    return { name: cell(nameRow[index], 1).slice(0, 80) || "Session " + (index + 1), exercises };
+  }).filter((session) => session.exercises.length);
+  const start = find("before you start");
+  const week = find("your week");
+  return {
+    aim: beside("aim"), time: beside("time"), equipment: beside("equipment"),
+    week: between(week, start > week ? start : nameRow[0] ?? rows.length),
+    // Weights are saved on the phone screens, so the spreadsheet's weight log tip isn't needed there.
+    notes: between(start, nameRow[0] ?? rows.length).filter((line) => !/weight log/i.test(line)),
+    sessions,
+  };
+}
+// "~3 min", "2 to 3 min", "90 sec", "1 min 30" or "1:30" as seconds. 0 means no timer.
+function readRest(text: string): number {
+  const value = text.toLowerCase().replace(/,/g, ".");
+  const clock = value.match(/(\d+):(\d{2})/);
+  const minutes = value.match(/(\d+(?:\.\d+)?)\s*(?:(?:-|–|to)\s*\d+(?:\.\d+)?\s*)?m/);
+  const seconds = value.match(/(\d+)\s*(?:(?:-|–|to)\s*\d+\s*)?s/) || (minutes && value.match(/m[a-z]*\s*(\d+)/));
+  const plain = value.match(/\d+(?:\.\d+)?/);
+  let total = 0;
+  if (clock) total = Number(clock[1]) * 60 + Number(clock[2]);
+  else if (minutes || seconds) total = Number(minutes?.[1] || 0) * 60 + Number(seconds?.[1] || 0);
+  else if (plain) total = Number(plain[0]) * (Number(plain[0]) < 10 ? 60 : 1);
+  return Math.min(Math.round(total), 1200);
+}
+// A list of swaps becomes one button each. Anything written as a sentence is kept whole, as a note.
+function readSwaps(text: string): string[] {
+  const parts = text.split(/[,;\n]|\.\s|\s+or\s+/i).map((part) => part.replace(/^(or|and)\s+/i, "").replace(/\.$/, "").trim()).filter(Boolean);
+  const isList = !/^(if|you|use|try|do|just|any)\b/i.test(text) && parts.length <= 8 && parts.every((part) => part.length <= 45 && part.split(" ").length <= 6);
+  return isList ? parts : [];
+}
+
 Deno.serve(async (req) => {
   const response = await handle(req);
   const origin = req.headers.get("Origin") || "";
@@ -85,13 +149,14 @@ async function handle(req: Request): Promise<Response> {
     let body: { action?: string; onboarding_id?: string; share?: boolean; link?: boolean } = {};
     try { body = await req.json(); } catch { /* OAuth start may send an empty body. */ }
 
-    if (body.action === "get-client-copy") {
+    // For the client themselves, once their programme is shared, or for Estelle.
+    if (body.action === "get-client-copy" || body.action === "get-client-programme") {
       const onboardingId = typeof body.onboarding_id === "string" ? body.onboarding_id : "";
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(onboardingId)) {
         return reply("A valid questionnaire reference is required.", 400);
       }
       const { data: submission, error: submissionError } = await admin.from("client_onboarding")
-        .select("id,purchase_id,user_id").eq("id", onboardingId).maybeSingle();
+        .select("id,purchase_id,user_id,product_key").eq("id", onboardingId).maybeSingle();
       if (submissionError || !submission) return reply("The programme could not be found.", 404);
       const { data: adminRow } = await admin.from("admin_users")
         .select("user_id").eq("user_id", userData.user.id).maybeSingle();
@@ -103,8 +168,28 @@ async function handle(req: Request): Promise<Response> {
         if (readinessError || !readiness?.is_ready) return reply("Your programme is not available yet.", 403);
       }
       const { data: copy, error: copyError } = await admin.from("client_programme_copies")
-        .select("drive_file_url,spreadsheet_name").eq("onboarding_id", onboardingId).maybeSingle();
+        .select("drive_file_url,spreadsheet_name,drive_file_id,client_name").eq("onboarding_id", onboardingId).maybeSingle();
       if (copyError) return reply("Could not load the programme link.", 500);
+      if (body.action === "get-client-programme") {
+        diagnosticStage = "read-client-programme";
+        if (!copy?.drive_file_id) return json({ programme: null });
+        const accessToken = await googleAccessToken(admin);
+        if (!accessToken) return reply("Google access needs reconnecting. Please reconnect Google Drive in Settings.", 503);
+        const sheetResponse = await fetch("https://sheets.googleapis.com/v4/spreadsheets/" + copy.drive_file_id + "/values/" + encodeURIComponent("'Programme'!A1:J300"), {
+          headers: { Authorization: "Bearer " + accessToken },
+        });
+        const sheet = await sheetResponse.json().catch(() => ({}));
+        if (!sheetResponse.ok) {
+          console.error("Could not read a client's programme:", sheetResponse.status, sheet.error?.status);
+          return reply("The programme spreadsheet could not be read just now.", 502);
+        }
+        return json({
+          onboarding_id: submission.id, product_key: submission.product_key,
+          first_name: String(copy.client_name || "").trim().split(/\s+/)[0],
+          programme: readProgramme(sheet.values || []),
+        });
+      }
+      if (copy) { delete copy.drive_file_id; delete copy.client_name; }
       return json({ copy: copy || null });
     }
 
@@ -472,7 +557,8 @@ async function handle(req: Request): Promise<Response> {
         }
         const firstName = String(copy.client_name || "").trim().split(/\s+/)[0];
         const emailMessage = "Hi " + (firstName && firstName !== "Client" ? firstName : "there") + ",\n\n" +
-          "Your programme is ready! You can open it from this email, or from your client space on my website. " +
+          "Your programme is ready! On your phone, the easiest way to follow it and save your weights is in your client space: " +
+          "https://www.reframelifecoaching.co.uk/workout.html\n\nYou can also open it as a spreadsheet from this email. " +
           "Have a read of the “before you start” notes first.\n\n" +
           (linkWanted ? "You don’t need a Google account. The link opens your programme for anyone who has it, so please keep it to yourself.\n\n" : "") +
           "If anything isn’t clear or won’t open, email me at estelleschwarz74@gmail.com.\n\nEstelle\nReframe Life Coaching";

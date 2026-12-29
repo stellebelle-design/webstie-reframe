@@ -743,3 +743,12 @@
 .hub-admin-mode .admin-task-actions a.admin-save{display:inline-flex;align-items:center}
 .admin-waiting{margin:6px 0 0;padding-left:20px;color:var(--ink-soft)}
 @media(max-width:600px){.hub-admin-mode .admin-task-row.no-tick:has(.admin-task-actions>:nth-child(2)) :is(.admin-task-due,.admin-task-actions){grid-column:1/-1}.hub-admin-mode .admin-task-row:not(.no-tick):has(.admin-task-actions>:nth-child(2)) :is(.admin-task-due,.admin-task-actions){grid-column:2/-1}}
+
+/* Workouts clients saved on their phone, and the client's own links to their programme */
+.admin-workouts{margin-top:26px}.admin-workouts h4{font:500 1.25rem/1.2 var(--serif);margin:0 0 8px}
+.admin-workout{border-bottom:1px solid var(--line);padding:4px 0}
+.admin-workout summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.admin-workout summary small{color:var(--ink-soft);text-align:right}
+.admin-workout p{margin:0 0 8px;font-size:.85rem}.admin-workouts .admin-actions{margin-top:14px}
+.admin-workout-note{padding:10px 12px;background:var(--cream);border-radius:10px}
+.client-programme-access .dashboard-link{margin-right:20px}
