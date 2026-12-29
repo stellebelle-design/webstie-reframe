@@ -22,6 +22,33 @@ function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 }
 
+// A working Google access token, or null if Google Drive needs connecting again.
+// deno-lint-ignore no-explicit-any
+async function googleAccessToken(admin: any): Promise<string | null> {
+  const { data: connection, error } = await admin.from("google_drive_connections")
+    .select("refresh_token,access_token,access_token_expires_at").eq("id", 1).maybeSingle();
+  if (error || !connection?.refresh_token) return null;
+  const expiresAt = connection.access_token_expires_at ? new Date(connection.access_token_expires_at).getTime() : 0;
+  if (connection.access_token && expiresAt >= Date.now() + 60000) return connection.access_token;
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: GOOGLE_CLIENT_ID, client_secret: GOOGLE_CLIENT_SECRET,
+      refresh_token: connection.refresh_token, grant_type: "refresh_token",
+    }),
+  });
+  const tokens = await response.json();
+  if (!response.ok || !tokens.access_token) {
+    console.error("Google access-token refresh failed:", tokens.error || response.status);
+    return null;
+  }
+  await admin.from("google_drive_connections").update({
+    access_token: tokens.access_token,
+    access_token_expires_at: new Date(Date.now() + Number(tokens.expires_in || 3600) * 1000).toISOString(),
+  }).eq("id", 1);
+  return tokens.access_token;
+}
+
 Deno.serve(async (req) => {
   let diagnosticStage = "request-start";
   try {
@@ -43,7 +70,7 @@ Deno.serve(async (req) => {
     diagnosticStage = "verify-signed-in-user";
     const { data: userData, error: userError } = await admin.auth.getUser(jwt);
     if (userError || !userData.user) return reply("Sign-in required.", 401);
-    let body: { action?: string; onboarding_id?: string } = {};
+    let body: { action?: string; onboarding_id?: string; share?: boolean } = {};
     try { body = await req.json(); } catch { /* OAuth start may send an empty body. */ }
 
     if (body.action === "get-client-copy") {
@@ -198,6 +225,64 @@ Deno.serve(async (req) => {
         }).eq("onboarding_id", onboardingId);
       }
       return json({ created: !existing?.drive_file_id, existing: !!existing?.drive_file_id, file: { id: fileId, name: finalFileName, url: fileUrl } });
+    }
+
+    // Gives one client permission to open and fill in their own programme, or takes it away again.
+    // Google emails them the link the first time. Only the client's sign-in email is ever used.
+    if (body.action === "share-client-copy") {
+      diagnosticStage = "share-client-copy";
+      const onboardingId = typeof body.onboarding_id === "string" ? body.onboarding_id : "";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(onboardingId) || typeof body.share !== "boolean") {
+        return reply("A valid questionnaire reference is required.", 400);
+      }
+      const { data: copy, error: copyError } = await admin.from("client_programme_copies")
+        .select("drive_file_id,user_id,client_name").eq("onboarding_id", onboardingId).maybeSingle();
+      if (copyError) return reply("Could not load the client's programme link.", 500);
+      if (!copy?.drive_file_id) return json({ shared: false, reason: "no-copy" });
+      const { data: clientAuth, error: clientAuthError } = await admin.auth.admin.getUserById(copy.user_id);
+      const email = clientAuth?.user?.email;
+      if (clientAuthError || !email) return reply("This client's email address could not be found.", 404);
+      const accessToken = await googleAccessToken(admin);
+      if (!accessToken) return reply("Google access needs reconnecting. Please reconnect Google Drive in Settings.", 401);
+
+      const fileUrl = "https://www.googleapis.com/drive/v3/files/" + copy.drive_file_id;
+      const headers = { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" };
+      const listResponse = await fetch(fileUrl + "/permissions?pageSize=100&fields=permissions(id,type,role,emailAddress)", { headers });
+      const listed = await listResponse.json();
+      if (!listResponse.ok) {
+        console.error("Could not read who can open a programme:", listResponse.status, listed.error?.errors?.[0]?.reason);
+        return reply("Google couldn't open this client's spreadsheet. Check it hasn't been deleted from your Drive.", 502);
+      }
+      const current = (listed.permissions || []).find((item: { type?: string; emailAddress?: string }) =>
+        item.type === "user" && item.emailAddress?.toLowerCase() === email.toLowerCase());
+
+      let response: Response | null = null;
+      if (!body.share) {
+        if (current && current.role !== "owner") response = await fetch(fileUrl + "/permissions/" + current.id, { method: "DELETE", headers });
+      } else if (!current) {
+        // Clients fill in their weights, but only the owner should decide who else can see the sheet.
+        const locked = await fetch(fileUrl + "?fields=id", { method: "PATCH", headers, body: JSON.stringify({ writersCanShare: false }) });
+        if (!locked.ok) {
+          console.error("Could not stop a programme being shared on:", locked.status);
+          return reply("Google couldn't get this spreadsheet ready to share. Please try again.", 502);
+        }
+        const firstName = String(copy.client_name || "").trim().split(/\s+/)[0];
+        const emailMessage = "Hi " + (firstName && firstName !== "Client" ? firstName : "there") + ",\n\n" +
+          "Your programme is ready! You can open it from this email, or from your client space on my website. " +
+          "Have a read of the “before you start” notes first.\n\n" +
+          "If anything isn’t clear or won’t open, email me at estelleschwarz74@gmail.com.\n\nEstelle\nReframe Life Coaching";
+        response = await fetch(fileUrl + "/permissions?" + new URLSearchParams({ sendNotificationEmail: "true", emailMessage, fields: "id" }), {
+          method: "POST", headers, body: JSON.stringify({ type: "user", role: "writer", emailAddress: email }),
+        });
+      } else if (!["owner", "writer"].includes(current.role)) {
+        response = await fetch(fileUrl + "/permissions/" + current.id + "?fields=id", { method: "PATCH", headers, body: JSON.stringify({ role: "writer" }) });
+      }
+      if (response && !response.ok) {
+        const failure = await response.json().catch(() => ({}));
+        console.error("Could not change who can open a programme:", response.status, failure.error?.errors?.[0]?.reason);
+        return reply(body.share ? "Google couldn't give this client access. Please try again." : "Google couldn't remove this client's access. Please try again.", 502);
+      }
+      return json({ shared: body.share, emailed: body.share && !current });
     }
 
     if (body.action === "master-status") {

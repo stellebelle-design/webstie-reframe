@@ -95,10 +95,10 @@
           const programmeAccessLink = document.querySelector("#clientProgrammeLink");
           const programmeAccessMessage = document.querySelector("#clientProgrammeAccessMessage");
           if (programmeAccess) programmeAccess.hidden = false;
-          if (programmeAccessMessage) programmeAccessMessage.textContent = "Your coach will also email you a copy of your personalised programme.";
+          if (programmeAccessMessage) programmeAccessMessage.textContent = "";
           if (programmeAccessLink) {
             programmeAccessLink.hidden = true;
-            programmeAccessMessage && (programmeAccessMessage.textContent = "Your coach will also email you a copy of your personalised programme. Loading your hub link…");
+            programmeAccessMessage && (programmeAccessMessage.textContent = "Finding your programme…");
             try {
               const { data: programmeCopy, error: programmeCopyError } = await client.functions.invoke("google-drive-oauth", {
                 body: { action: "get-client-copy", onboarding_id: onboarding.id }
@@ -107,13 +107,13 @@
               if (programmeCopy?.copy?.drive_file_url) {
                 programmeAccessLink.href = programmeCopy.copy.drive_file_url;
                 programmeAccessLink.hidden = false;
-                programmeAccessMessage && (programmeAccessMessage.textContent = "Your coach will also email you a copy, but you can open your programme here whenever you need it.");
+                programmeAccessMessage && (programmeAccessMessage.textContent = "You can open your programme here whenever you need it. If Google asks you to sign in, use the same email as your login here. If it won’t open, email me and I’ll sort it.");
               } else if (programmeAccessMessage) {
-                programmeAccessMessage.textContent = "Your coach will email you your personalised programme once it has been shared. If you have not received it, please get in touch.";
+                programmeAccessMessage.textContent = "I’ll email your programme to you. If you haven’t got it yet, please let me know.";
               }
             } catch (programmeLinkError) {
               console.error("Could not load the client programme link:", programmeLinkError);
-              if (programmeAccessMessage) programmeAccessMessage.textContent = "Your coach will also email you a copy of your personalised programme. If you would like to open it here, please try again shortly.";
+              if (programmeAccessMessage) programmeAccessMessage.textContent = "I couldn’t find your programme just now. Please try again in a few minutes, or use the link in the email I sent you.";
             }
           }
         }
@@ -1217,11 +1217,24 @@ window.reframeClientsOnly=async function(rows){
         details.append(programmeTitle,programmeActions);
         const control=document.createElement("label");control.className="admin-publish";
         const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=!!ready?.is_ready;
-        const label=document.createElement("span");label.textContent="Programme prepared and shared with client";
+        const label=document.createElement("span");label.textContent="Share this programme with them. They’ll get an email with the link, and can open it and fill in their weights.";
         const message=document.createElement("p");message.className="admin-status";message.setAttribute("role","status");
         checkbox.addEventListener("change",async()=>{
-          checkbox.disabled=true;message.textContent="Saving…";
+          checkbox.disabled=true;message.textContent=checkbox.checked?"Sharing…":"Saving…";
+          // Only show a client their programme once Google lets them open it.
+          const setAccess=async share=>{
+            const {data:access,error:accessError}=await client.functions.invoke("google-drive-oauth",{body:{action:"share-client-copy",onboarding_id:item.id,share}});
+            if(accessError){
+              const reason=await accessError.context?.clone?.().text().catch(()=>"");
+              throw new Error(reason||"Google couldn’t change who can open it. Please try again.");
+            }
+            if(typeof access?.shared!=="boolean")throw new Error("Sharing isn’t switched on in Supabase yet.");
+            return access;
+          };
+          let step="share",access=null;
           try{
+            if(checkbox.checked)access=await setAccess(true);
+            step="save";
             const {data:savedReady,error:saveError}=await client.from("client_programme_readiness").upsert({
               purchase_id:item.purchase_id,user_id:item.user_id,is_ready:checkbox.checked,updated_at:new Date().toISOString()
             },{onConflict:"purchase_id"}).select("purchase_id,user_id,is_ready").single();
@@ -1231,9 +1244,16 @@ window.reframeClientsOnly=async function(rows){
             }
             hint.textContent=checkbox.checked?"READY — SHARED":"AWAITING PROGRAMME";
             hint.dataset.state=checkbox.checked?"ready":"pending";
-            message.textContent=checkbox.checked?"Saved and verified. The client will now see their encouragement message.":"Saved and verified. The programme is marked as not yet ready.";
             window.refreshAdminToday?.();
-          }catch(error){console.error("Could not update programme readiness:",error);checkbox.checked=!checkbox.checked;message.textContent="We couldn't save that change. Please try again.";}
+            if(checkbox.checked)message.textContent=access.reason==="no-copy"
+              ?"Saved, but there’s no spreadsheet here to share. Please email their programme to them yourself."
+              :access.emailed?"Shared. Google has emailed them the link, and it’s in their client space too.":"Shared. They could already open it, so Google hasn’t emailed them again.";
+            else{step="unshare";await setAccess(false);message.textContent="Saved. They can’t open this programme now.";}
+          }catch(error){
+            console.error("Could not update programme readiness:",error);
+            if(step==="unshare")message.textContent="It’s hidden in their client space, but they may still be able to open the link. "+error.message;
+            else{checkbox.checked=!checkbox.checked;message.textContent=step==="share"?"Not shared yet. "+error.message:"We couldn't save that change. Please try again.";}
+          }
           finally{checkbox.disabled=false;}
         });
         control.append(checkbox,label);details.append(control,message);row.append(summary,details);list.append(row);
