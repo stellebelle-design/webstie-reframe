@@ -107,8 +107,10 @@
               if (programmeCopy?.copy?.drive_file_url) {
                 programmeAccessLink.href = programmeCopy.copy.drive_file_url;
                 programmeAccessLink.hidden = false;
-                programmeAccessMessage && (programmeAccessMessage.textContent = "You can open your programme here whenever you need it. If Google asks you to sign in, use the same email as your login here. If it won’t open, email me and I’ll sort it.");
+                programmeAccessMessage && (programmeAccessMessage.textContent = "Follow it on your phone at the gym and save your weights as you go. You can open the spreadsheet too, if you’d rather see it all at once. If anything won’t open, email me and I’ll sort it.");
               } else if (programmeAccessMessage) {
+                const workoutLink = document.querySelector("#clientWorkoutLink"); // There's no spreadsheet for it to read.
+                if (workoutLink) workoutLink.hidden = true;
                 programmeAccessMessage.textContent = "I’ll email your programme to you. If you haven’t got it yet, please let me know.";
               }
             } catch (programmeLinkError) {
@@ -408,6 +410,12 @@
       if (adminPanel) adminPanel.hidden=false;
       window.startAdminPlaces?.();
     } else {
+      // They came here from their workouts page to sign in, so take them back.
+      try {
+        const next = sessionStorage.getItem("reframe-after-sign-in");
+        sessionStorage.removeItem("reframe-after-sign-in");
+        if (next === "workout.html") { window.location.replace(next); return true; }
+      } catch { /* Stay in the client space. */ }
       // Client-only dashboard, questionnaire and progress tools stay on client accounts.
       const progressSection=document.querySelector("#my-progress");
       if(progressSection)progressSection.hidden=false;
@@ -477,6 +485,13 @@
     if (!client) return;
     try {
       await client.auth.signOut();
+      // Clear their programme from this device. Only workouts still waiting to send are kept.
+      try {
+        Object.keys(localStorage).filter(key => key.startsWith("reframe-workout-")).forEach(key => {
+          const waiting = JSON.parse(localStorage.getItem(key))?.waiting || [];
+          if (waiting.length) localStorage.setItem(key, JSON.stringify({ waiting })); else localStorage.removeItem(key);
+        });
+      } catch { /* Nothing kept, or private browsing. */ }
       hubShell.hidden = true;
       loginScreen.hidden = false;
       document.querySelector("#loginPassword").value = "";
@@ -1280,7 +1295,9 @@ window.reframeClientsOnly=async function(rows){
           }
           finally{checkbox.disabled=linkBox.disabled=false;}
         });
-        control.append(checkbox,label);details.append(control,linkControl,message);row.append(summary,details);list.append(row);
+        control.append(checkbox,label);details.append(control,linkControl,message);
+        if(window.adminClientWorkouts)details.append(window.adminClientWorkouts(item.id,row));
+        row.append(summary,details);list.append(row);
       }
     }catch(error){console.error("Could not load programme readiness:",error);status.textContent="We couldn't load programme readiness. Please check administrator access and try again.";}
     finally{if(refresh)refresh.disabled=false;}
