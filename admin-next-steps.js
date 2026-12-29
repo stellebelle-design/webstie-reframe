@@ -28,7 +28,8 @@
   welcome(name,oneOff,hasForm){
    return {subject:"Welcome to Reframe Life Coaching",body:"Hi "+name+",\n\nWelcome, I’m so pleased you’re here.\n\n"+
     (hasForm?"Thank you for filling in your questionnaire. I’ll read it carefully and build everything around you.":"The first step is your questionnaire, so I can build everything around you. You can fill it in here, using the login you made when you paid:\n"+site+"onboarding.html")+
-    (oneOff?"\n\nI’ll send your programme within five working days of getting your answers.":"\n\n"+(hasForm?"Next":"After that")+", we’ll have a video call to talk it all through. Once we’ve talked and I have everything I need, I’ll send your plan within five working days.")+signOff};
+    (oneOff?"\n\nI’ll send your programme within five working days of getting your answers.":"\n\n"+(hasForm?"Next":"After that")+", we’ll have a video call to talk it all through. Once we’ve talked and I have everything I need, I’ll send your plan within five working days.")+
+    "\n\nYou’ll follow your workouts on your phone while you’re in the gym. It shows you each exercise, times your rests and saves your weights. I’ll send you the link and show you how it works when it’s ready."+signOff};
   },
   questionnaire(name){
    return {subject:"Your Reframe Life questionnaire",body:"Hi "+name+",\n\nWhen you have ten quiet minutes, could you fill in your questionnaire? I need it before I can start on your programme:\n"+site+"onboarding.html\n\nUse the login you made when you paid. If anything isn’t working or you’re not sure what to write, just reply and I’ll help."+signOff};

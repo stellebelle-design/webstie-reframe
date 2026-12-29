@@ -1232,7 +1232,7 @@ window.reframeClientsOnly=async function(rows){
         details.append(programmeTitle,programmeActions);
         const control=document.createElement("label");control.className="admin-publish";
         const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=!!ready?.is_ready;
-        const label=document.createElement("span");label.textContent="Share this programme with them. They’ll get an email with the link, and can open it and fill in their weights.";
+        const label=document.createElement("span");label.textContent="Share this programme with them. They’ll get an email that shows them how to follow it on their phone.";
         const message=document.createElement("p");message.className="admin-status";message.setAttribute("role","status");
         // For clients who don't use Google: the link opens without signing in. Hidden until the hub knows how it's set now.
         const linkControl=document.createElement("label");linkControl.className="admin-publish";linkControl.hidden=true;
