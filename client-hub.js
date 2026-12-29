@@ -1219,18 +1219,42 @@ window.reframeClientsOnly=async function(rows){
         const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=!!ready?.is_ready;
         const label=document.createElement("span");label.textContent="Share this programme with them. They’ll get an email with the link, and can open it and fill in their weights.";
         const message=document.createElement("p");message.className="admin-status";message.setAttribute("role","status");
+        // For clients who don't use Google: the link opens without signing in. Hidden until the hub knows how it's set now.
+        const linkControl=document.createElement("label");linkControl.className="admin-publish";linkControl.hidden=true;
+        const linkBox=document.createElement("input");linkBox.type="checkbox";
+        const linkLabel=document.createElement("span");linkLabel.textContent="They don’t have a Google account. Let the link open without signing in. Anyone who has the link can see and change this programme, so leave health details out of it.";
+        linkControl.append(linkBox,linkLabel);
+        const setAccess=async share=>{
+          const body={action:"share-client-copy",onboarding_id:item.id,share};
+          if(share&&!linkControl.hidden)body.link=linkBox.checked;
+          const {data:access,error:accessError}=await client.functions.invoke("google-drive-oauth",{body});
+          if(accessError){
+            const reason=await accessError.context?.clone?.().text().catch(()=>"");
+            throw new Error(reason||"Google couldn’t change who can open it. Please try again.");
+          }
+          if(typeof access?.shared!=="boolean")throw new Error("Sharing isn’t switched on in Supabase yet.");
+          return access;
+        };
+        row.addEventListener("toggle",async()=>{
+          if(!row.open||!linkControl.hidden)return;
+          const {data:access}=await client.functions.invoke("google-drive-oauth",{body:{action:"client-copy-access",onboarding_id:item.id}}).catch(()=>({}));
+          if(typeof access?.link!=="boolean"||access.reason==="no-copy"||!linkControl.hidden)return;
+          linkBox.checked=access.link;linkControl.hidden=false;
+        });
+        linkBox.addEventListener("change",async()=>{
+          if(!checkbox.checked){message.textContent=linkBox.checked?"The link will open without signing in once you share it.":"";return;}
+          linkBox.disabled=checkbox.disabled=true;message.textContent="Saving…";
+          try{
+            const access=await setAccess(true);
+            message.textContent=access.link?"Saved. The link now opens without signing in.":"Saved. They now need to sign in to Google to open it.";
+          }catch(error){
+            console.error("Could not change the programme link:",error);
+            linkBox.checked=!linkBox.checked;message.textContent="That didn’t save. "+error.message;
+          }finally{linkBox.disabled=checkbox.disabled=false;}
+        });
         checkbox.addEventListener("change",async()=>{
-          checkbox.disabled=true;message.textContent=checkbox.checked?"Sharing…":"Saving…";
+          checkbox.disabled=linkBox.disabled=true;message.textContent=checkbox.checked?"Sharing…":"Saving…";
           // Only show a client their programme once Google lets them open it.
-          const setAccess=async share=>{
-            const {data:access,error:accessError}=await client.functions.invoke("google-drive-oauth",{body:{action:"share-client-copy",onboarding_id:item.id,share}});
-            if(accessError){
-              const reason=await accessError.context?.clone?.().text().catch(()=>"");
-              throw new Error(reason||"Google couldn’t change who can open it. Please try again.");
-            }
-            if(typeof access?.shared!=="boolean")throw new Error("Sharing isn’t switched on in Supabase yet.");
-            return access;
-          };
           let step="share",access=null;
           try{
             if(checkbox.checked)access=await setAccess(true);
@@ -1248,15 +1272,15 @@ window.reframeClientsOnly=async function(rows){
             if(checkbox.checked)message.textContent=access.reason==="no-copy"
               ?"Saved, but there’s no spreadsheet here to share. Please email their programme to them yourself."
               :access.emailed?"Shared. Google has emailed them the link, and it’s in their client space too.":"Shared. They could already open it, so Google hasn’t emailed them again.";
-            else{step="unshare";await setAccess(false);message.textContent="Saved. They can’t open this programme now.";}
+            else{step="unshare";await setAccess(false);linkBox.checked=false;message.textContent="Saved. They can’t open this programme now.";}
           }catch(error){
             console.error("Could not update programme readiness:",error);
             if(step==="unshare")message.textContent="It’s hidden in their client space, but they may still be able to open the link. "+error.message;
             else{checkbox.checked=!checkbox.checked;message.textContent=step==="share"?"Not shared yet. "+error.message:"We couldn't save that change. Please try again.";}
           }
-          finally{checkbox.disabled=false;}
+          finally{checkbox.disabled=linkBox.disabled=false;}
         });
-        control.append(checkbox,label);details.append(control,message);row.append(summary,details);list.append(row);
+        control.append(checkbox,label);details.append(control,linkControl,message);row.append(summary,details);list.append(row);
       }
     }catch(error){console.error("Could not load programme readiness:",error);status.textContent="We couldn't load programme readiness. Please check administrator access and try again.";}
     finally{if(refresh)refresh.disabled=false;}

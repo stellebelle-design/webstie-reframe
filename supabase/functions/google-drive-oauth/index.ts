@@ -82,7 +82,7 @@ async function handle(req: Request): Promise<Response> {
     diagnosticStage = "verify-signed-in-user";
     const { data: userData, error: userError } = await admin.auth.getUser(jwt);
     if (userError || !userData.user) return reply("Sign-in required.", 401);
-    let body: { action?: string; onboarding_id?: string; share?: boolean } = {};
+    let body: { action?: string; onboarding_id?: string; share?: boolean; link?: boolean } = {};
     try { body = await req.json(); } catch { /* OAuth start may send an empty body. */ }
 
     if (body.action === "get-client-copy") {
@@ -403,16 +403,20 @@ async function handle(req: Request): Promise<Response> {
 
     // Gives one client permission to open and fill in their own programme, or takes it away again.
     // Google emails them the link the first time. Only the client's sign-in email is ever used.
-    if (body.action === "share-client-copy") {
-      diagnosticStage = "share-client-copy";
+    // link: true also lets the link open without a Google sign-in, for clients who don't use Google.
+    // "client-copy-access" only reports whether that is on.
+    if (body.action === "share-client-copy" || body.action === "client-copy-access") {
+      const checking = body.action === "client-copy-access";
+      diagnosticStage = body.action;
       const onboardingId = typeof body.onboarding_id === "string" ? body.onboarding_id : "";
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(onboardingId) || typeof body.share !== "boolean") {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(onboardingId) ||
+        (!checking && typeof body.share !== "boolean") || !["undefined", "boolean"].includes(typeof body.link)) {
         return reply("A valid questionnaire reference is required.", 400);
       }
       const { data: copy, error: copyError } = await admin.from("client_programme_copies")
         .select("drive_file_id,user_id,client_name").eq("onboarding_id", onboardingId).maybeSingle();
       if (copyError) return reply("Could not load the client's programme link.", 500);
-      if (!copy?.drive_file_id) return json({ shared: false, reason: "no-copy" });
+      if (!copy?.drive_file_id) return json({ shared: false, link: false, reason: "no-copy" });
       const { data: clientAuth, error: clientAuthError } = await admin.auth.admin.getUserById(copy.user_id);
       const email = clientAuth?.user?.email;
       if (clientAuthError || !email) return reply("This client's email address could not be found.", 404);
@@ -427,15 +431,41 @@ async function handle(req: Request): Promise<Response> {
         console.error("Could not read who can open a programme:", listResponse.status, listed.error?.errors?.[0]?.reason);
         return reply("Google couldn't open this client's spreadsheet. Check it hasn't been deleted from your Drive.", 502);
       }
+      const openLinks = (listed.permissions || []).filter((item: { type?: string }) => item.type === "anyone");
+      if (checking) return json({ link: openLinks.length > 0 });
       const current = (listed.permissions || []).find((item: { type?: string; emailAddress?: string }) =>
         item.type === "user" && item.emailAddress?.toLowerCase() === email.toLowerCase());
+
+      const linkWanted = body.share && body.link === true;
+      const lock = () => fetch(fileUrl + "?fields=id", { method: "PATCH", headers, body: JSON.stringify({ writersCanShare: false }) });
+      // Stopping sharing always closes the link too. Sharing without saying either way leaves it alone.
+      if (!body.share || body.link === false) {
+        for (const item of openLinks) {
+          const closed = await fetch(fileUrl + "/permissions/" + item.id, { method: "DELETE", headers });
+          if (!closed.ok && closed.status !== 404) {
+            console.error("Could not close a programme link:", closed.status);
+            return reply("Google couldn't close the open link. Please try again.", 502);
+          }
+        }
+      }
+      // Open the link before Google emails it, so it works straight away.
+      if (linkWanted && !openLinks.some((item: { role?: string }) => item.role === "writer")) {
+        const locked = await lock();
+        const opened = locked.ok ? await fetch(fileUrl + "/permissions?fields=id", {
+          method: "POST", headers, body: JSON.stringify({ type: "anyone", role: "writer", allowFileDiscovery: false }),
+        }) : locked;
+        if (!opened.ok) {
+          console.error("Could not open a programme link:", opened.status);
+          return reply("Google couldn't make the link open without signing in. Please try again.", 502);
+        }
+      }
 
       let response: Response | null = null;
       if (!body.share) {
         if (current && current.role !== "owner") response = await fetch(fileUrl + "/permissions/" + current.id, { method: "DELETE", headers });
       } else if (!current) {
         // Clients fill in their weights, but only the owner should decide who else can see the sheet.
-        const locked = await fetch(fileUrl + "?fields=id", { method: "PATCH", headers, body: JSON.stringify({ writersCanShare: false }) });
+        const locked = await lock();
         if (!locked.ok) {
           console.error("Could not stop a programme being shared on:", locked.status);
           return reply("Google couldn't get this spreadsheet ready to share. Please try again.", 502);
@@ -444,6 +474,7 @@ async function handle(req: Request): Promise<Response> {
         const emailMessage = "Hi " + (firstName && firstName !== "Client" ? firstName : "there") + ",\n\n" +
           "Your programme is ready! You can open it from this email, or from your client space on my website. " +
           "Have a read of the “before you start” notes first.\n\n" +
+          (linkWanted ? "You don’t need a Google account. The link opens your programme for anyone who has it, so please keep it to yourself.\n\n" : "") +
           "If anything isn’t clear or won’t open, email me at estelleschwarz74@gmail.com.\n\nEstelle\nReframe Life Coaching";
         response = await fetch(fileUrl + "/permissions?" + new URLSearchParams({ sendNotificationEmail: "true", emailMessage, fields: "id" }), {
           method: "POST", headers, body: JSON.stringify({ type: "user", role: "writer", emailAddress: email }),
@@ -456,7 +487,10 @@ async function handle(req: Request): Promise<Response> {
         console.error("Could not change who can open a programme:", response.status, failure.error?.errors?.[0]?.reason);
         return reply(body.share ? "Google couldn't give this client access. Please try again." : "Google couldn't remove this client's access. Please try again.", 502);
       }
-      return json({ shared: body.share, emailed: body.share && !current });
+      return json({
+        shared: body.share, emailed: body.share && !current,
+        link: linkWanted || (body.share && body.link === undefined && openLinks.length > 0),
+      });
     }
 
     if (body.action === "master-status") {
