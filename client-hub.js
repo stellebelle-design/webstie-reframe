@@ -1113,7 +1113,7 @@ window.reframeClientsOnly=async function(rows){
     status.textContent="Loading submitted questionnaires…";list.replaceChildren();if(refresh)refresh.disabled=true;
     try{
       const {data:forms,error}=await client.from("client_onboarding")
-        .select("id,purchase_id,user_id,product_key,responses,submitted_at")
+        .select("id,purchase_id,user_id,product_key,responses,health_responses,submitted_at")
         .order("submitted_at",{ascending:false});
       if(error)throw error;
       if(!forms?.length){status.textContent="No submitted questionnaires yet.";return;}
@@ -1166,6 +1166,12 @@ window.reframeClientsOnly=async function(rows){
         }
         const questionnaireTitle=document.createElement("h4");questionnaireTitle.textContent="Questionnaire details";
         details.append(questionnaireTitle);
+        const screening=Array.isArray(item.health_responses?.screening)?item.health_responses.screening:[];
+        const saidYes=screening.filter(x=>x.answer==="Yes").length;
+        const safety=document.createElement("p");safety.className="submission-meta";
+        const safetyLabel=document.createElement("strong");safetyLabel.textContent="Safety questions: ";
+        safety.append(safetyLabel,document.createTextNode(!screening.length?"not answered yet. Ask for them before you write anything.":saidYes?"yes to "+saidYes+". Read them under Client questionnaires before you write anything.":"no to all."));
+        details.append(safety);
         Object.entries(item.responses&&typeof item.responses==="object"?item.responses:{}).forEach(([key,value])=>{
           const answer=document.createElement("p");answer.className="submission-meta";
           const strong=document.createElement("strong");strong.textContent=key.replace(/_/g," ")+": ";

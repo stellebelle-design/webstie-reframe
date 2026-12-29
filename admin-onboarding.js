@@ -16,7 +16,7 @@
   const label=key=>String(key).replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
   function answerRow(key,value){
     const row=document.createElement("div");row.className="submission-answer";
-    const heading=document.createElement("strong");heading.textContent=label(key);
+    const heading=document.createElement("strong");heading.textContent=/[ ?]/.test(key)?key:label(key);
     const answer=document.createElement("span");
     answer.textContent=Array.isArray(value)?value.join(", "):(value===null||value===undefined||value===""?"—":String(value));
     row.append(heading,answer);return row;
@@ -49,15 +49,25 @@
         Object.entries(answers).forEach(([key,value])=>body.append(answerRow(key,value)));
         if(!Object.keys(answers).length){const empty=document.createElement("p");empty.textContent="No general responses recorded.";body.append(empty);}
         const health=document.createElement("section");health.className="submission-health";
-        const healthTitle=document.createElement("h4");healthTitle.textContent="Health & injury information";
+        const healthTitle=document.createElement("h4");healthTitle.textContent="Safety questions";
         const healthText=document.createElement("p");
-        const healthDetails=item.health_responses?.details||"No health or injury information provided.";
-        healthText.textContent=healthDetails;
+        const answersGiven=item.health_responses&&typeof item.health_responses==="object"?item.health_responses:{};
+        const screening=Array.isArray(answersGiven.screening)?answersGiven.screening:[];
+        const saidYes=screening.filter(x=>x.answer==="Yes");
+        healthText.className="submission-health-result";
+        healthText.textContent=!screening.length?"The safety questions haven’t been answered. Ask for them before you write anything."
+          :saidYes.length?"Answered yes to "+saidYes.length+" of "+screening.length+" safety questions. Talk to them, and make sure they’ve checked with their GP, before you write their plan."
+          :"Answered no to all "+screening.length+" safety questions.";
+        const healthAnswers=document.createElement("div");
+        if(answersGiven.details)healthAnswers.append(answerRow(screening.length?"What they told you":"Health notes",answersGiven.details));
+        if(answersGiven.doctor)healthAnswers.append(answerRow("Told by a health professional it’s fine to exercise",answersGiven.doctor));
+        if(answersGiven.allergies)healthAnswers.append(answerRow("Food allergies or intolerances",answersGiven.allergies));
+        [...saidYes,...screening.filter(x=>x.answer!=="Yes")].forEach(x=>healthAnswers.append(answerRow(x.question,x.answer)));
         const consent=document.createElement("p");consent.className="submission-meta";
         consent.textContent=item.health_information_consent
           ?"Explicit consent recorded"+(item.health_information_consented_at?" · "+new Date(item.health_information_consented_at).toLocaleString():"")
           :"No health-information consent recorded.";
-        health.append(healthTitle,healthText,consent);body.append(health);
+        health.append(healthTitle,healthText,healthAnswers,consent);body.append(health);
         const meta=document.createElement("p");meta.className="submission-meta";
         meta.textContent="Purchase reference: "+item.purchase_id;
         body.append(meta);
