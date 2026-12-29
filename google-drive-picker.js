@@ -127,4 +127,6 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
   else init();
+  // Also show it when you sign in on this page, without needing a refresh.
+  client.auth.onAuthStateChange?.((event) => { if (event === "SIGNED_IN") setTimeout(init, 0); });
 })();
