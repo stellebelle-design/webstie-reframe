@@ -15,7 +15,7 @@
  const januaryOpen=()=>Date.now()<Date.UTC(2027,1,1);
 
  // These jobs stay finished once ticked. Others reopen while the work is still waiting.
- window.reframeTickedByHand=key=>/^(payment-reminder|plan-end|welcome|questionnaire-reminder|first-call|carry-on):/.test(key||"");
+ window.reframeTickedByHand=key=>/^(payment-reminder|plan-end|welcome|questionnaire-reminder|first-call|safety-record|carry-on):/.test(key||"");
 
  const emails={
   payment(name,item){
@@ -63,7 +63,7 @@
   const jobs=[],email=new Map(),live=new Map(),waiting=[];
   const [purchases,forms,readiness,schedules,messages,ended,accepted,endRequests,people]=await Promise.all([
    db.from("client_purchases").select("id,user_id,product_key,payment_status,created_at").order("created_at",{ascending:false}),
-   db.from("client_onboarding").select("purchase_id,submitted_at"),
+   db.from("client_onboarding").select("id,purchase_id,submitted_at"),
    db.from("client_programme_readiness").select("purchase_id,is_ready,updated_at"),
    db.from("client_programme_schedules").select("user_id,programme_start_date"),
    db.from("client_communication_tasks").select("user_id,communication_type,status,created_at"),
@@ -110,6 +110,12 @@
    if(ends.get(x.user_id)>=bought&&ends.get(x.user_id)<=today())return;
    const next=(step,job,mail)=>add(step+":"+x.id,{user_id:x.user_id,...job,title:job.title.replace(name,"[client]")},mail&&{to,...mail});
    const answered=form.get(x.id),shared=ready.get(x.id);
+
+   // Every client needs a safety record before their programme is written. It stays on the list until it's ticked off.
+   // Coaching clients have their first call before this, because it may add to what goes in the record.
+   const recordKey=answered&&"safety-record:"+answered.id;
+   if(answered&&!finished.has(recordKey)&&(shared||!plan||finished.has("first-call:"+x.id)))add(recordKey,{user_id:x.user_id,title:"Fill in [client]’s safety record",category:"Programme preparation",due_date:workingDays(answered.submitted_at,4),
+    details:(plan?"Do this after your call and before you write their plan.":"Do this before you write their programme.")+" Save a new copy for them, and keep it private."});
 
    if(!shared){
     const messagesSent=(messages.data||[]).filter(m=>m.user_id===x.user_id&&m.communication_type==="Welcome message"&&dateKey(new Date(m.created_at))>=bought);

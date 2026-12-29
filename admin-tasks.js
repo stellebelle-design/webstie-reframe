@@ -59,7 +59,7 @@
    });
    actions.append(button);
   };
-  if(task.category==="Programme preparation"&&task.source_key?.startsWith("programme-preparation:")&&!done)addOpenAction("Read answers","openAdminProgrammePreparationForTask");
+  if(/^(programme-preparation|safety-record):/.test(task.source_key||"")&&!done)addOpenAction("Read answers","openAdminProgrammePreparationForTask");
   if(task.source_key?.startsWith("programme-preparation:")&&!done)addOpenAction("Their programme","openAdminProgrammeForTask");
   if(task.source_key?.startsWith("start-date:")&&!done)addOpenAction("Choose date","openAdminProgrammeForTask");
   if(task.source_key?.startsWith("finished:")&&!done){
@@ -176,7 +176,7 @@
   (forms||[]).forEach(form=>{
    if(!readyPurchases.has(form.purchase_id)&&!steps.refunded.has(form.purchase_id)){
     const key="programme-preparation:"+form.id;
-    desired.set(key,{source_key:key,title:"Write "+"[client]"+"’s programme",category:"Programme preparation",details:"",user_id:form.user_id,due_date:window.reframeWorkingDaysAfter(form.submitted_at,5)});
+    desired.set(key,{source_key:key,title:"Write "+"[client]"+"’s programme",category:"Programme preparation",details:finished.has("safety-record:"+form.id)?"":"Fill in their safety record first.",user_id:form.user_id,due_date:window.reframeWorkingDaysAfter(form.submitted_at,5)});
    }
   });
 
