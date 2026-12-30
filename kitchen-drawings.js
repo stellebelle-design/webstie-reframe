@@ -60,7 +60,7 @@ function draw({ dish = "bowl", in: [a, b], extra = "" }) {
   if (dish === "skillet") return wrap(skillet + at(a, 30, 45, .46) + at(a, 51, 50, .42, 70) + at(b, 45, 36, .24, 20) + at(b, 22, 54, .2, -40));
   if (dish === "top") return wrap(top + (/toast$/.test(a) ? at(a, 48, 48, 1.12, -10) : a === "ricecake" ? at(a, 35, 38, .72, -12) + at(a, 61, 58, .72, 40) : at(a, 33, 37, .64, -12) + at(a, 62, 42, .64, 20) + at(b, 46, 67, .5)));
   const id = "rim" + ++made;
-  return wrap(`<defs><clipPath id="${id}"><path d="M0 0h96v${dish === "jar" ? 45 : 52}H0z"/></clipPath></defs><g clip-path="url(#${id})">${extra === sticks ? at(a, 26, 38, .8, -10) + at(b, 51, 39, .66, 8) : dish === "jar" ? at(a, 40, 30, .7, -10) + at(b, 61, 32, .6, 10) : at(a, 32, 37, .84, -10) + at(b, 59, 38, .76, 10)}</g>${extra}${dishes[dish]}`);
+  return wrap(`<defs><clipPath id="${id}"><path d="M0 0h96v${dish === "jar" ? 45 : 52}H0z"/></clipPath></defs><g clip-path="url(#${id})">${extra === sticks ? at(a, 26, 38, .8, -10) + at(b, 51, 39, .66, 8) : dish === "jar" ? at(a, 40, 30, .7, -10) + at(b, 61, 32, .6, 10) : dish === "tray" ? at(a, 28, 38, .76, -8) + at(b, 67, 38, .72, 8) : at(a, 32, 37, .84, -10) + at(b, 59, 38, .76, 10)}</g>${extra}${dishes[dish]}`);
 }
 const hearts = '<path d="M37 15c-7-5-4-10 0-7 4-3 7 2 0 7zM56 11c-5-4-3-8 0-5 3-3 5 1 0 5z"/>';
 const steam = '<path d="M41 14c-3-3 3-5 0-9M49 15c-3-3 3-5 0-9"/>';
