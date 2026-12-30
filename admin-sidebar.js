@@ -36,7 +36,7 @@
   badge.textContent=count;badge.hidden=!count;
  };
  window.startAdminPlaces=()=>{
-  nav.hidden=false;document.querySelector(".admin-settings-link").hidden=false;
+  nav.hidden=false;document.querySelectorAll(".admin-settings-link").forEach(x=>x.hidden=false);
   document.getElementById("adminTodayDate").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
   show(fromAddress());
  };
