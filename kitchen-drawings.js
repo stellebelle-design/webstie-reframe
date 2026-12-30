@@ -27,6 +27,7 @@ const food = {
   pittapizza: '<path d="M24 11c12 0 21 5 21 13s-9 13-21 13S3 32 3 24s9-13 21-13z"/><path d="M12 19c4-4 9-3 13-4s11 1 14 5-1 9-6 11-8 1-13 2-11-1-13-5 1-6 5-9z"/><circle cx="17" cy="24" r="3.500"/><circle cx="32" cy="25" r="3.500"/><path d="M22 19c2-2 5-2 6-1-1 2-4 3-6 1zM23 29c1-1 4-1 5 0-2 1-4 1-5 0z"/>',
   noodles: '<path d="M4 46c-1-14 6-26 19-26s21 12 20 26"/><path d="M10 46c-1-11 4-20 13-20s15 9 14 20"/><path d="M16 46c-1-8 2-14 7-14s9 6 8 14"/><path d="M22 46c0-4 0-7 2-8"/><path d="M8 27c2-9 9-14 17-13s13 5 15 11"/>',
   fullpepper: '<path d="M8 21c-3 9 3 24 9 24 3 0 4-2 7-2s4 2 7 2c6 0 12-15 9-24"/><path d="M8 21c-1-4 4-5 6-3 1-4 6-4 8-1 2-3 7-2 8 1 3-2 10-1 10 3-4 4-28 4-32 0z"/><path d="M16 21h1M23 20h1M30 21h1M15 29c0 4 1 8 3 11M33 28c0 4-1 8-3 11"/><path d="M15 11c2-4 6-5 9-3 4-2 8 0 9 4-5 2-13 2-18-1zM24 8c0-3 1-4 3-5"/>',
+  muffin: '<path d="M10 25l5 19h18l5-19"/><path d="M10 26c-6-1-7-8-2-10 0-7 8-11 16-11s16 4 16 11c5 2 4 9-2 10-5 2-9-1-14 0s-9 2-14 0z"/><path d="M18 28l2 16M30 28l-2 16M24 28v16"/><path d="M15 15l2 1M23 11l2 1M31 16l2-1M21 19l2 1M28 21h2M12 21l1-1"/>',
   fish: '<path d="M5 24c7-12 21-13 29-3l9-7c-2 6-2 14 0 20l-9-7c-8 10-22 9-29-3z"/><circle cx="13" cy="22" r=".8"/><path d="M19 16c3 5 3 11 0 16M26 21c1 2 1 4 0 6"/>',
   avocado: '<path d="M24 5c5 0 7 5 9 11s7 9 7 16c0 7-7 11-16 11S8 39 8 32c0-7 5-10 7-16s4-11 9-11z"/><circle cx="24" cy="29" r="6"/>',
   tin: '<ellipse cx="24" cy="15" rx="17" ry="7"/><path d="M7 15v26M41 15v26"/><ellipse cx="24" cy="15" rx="5" ry="2"/><path d="M15 30c4-4 9-4 13 0l4-3v6l-4-3c-4 4-9 4-13 0z"/>',
@@ -72,7 +73,7 @@ const steam = '<path d="M41 14c-3-3 3-5 0-9M49 15c-3-3 3-5 0-9"/>';
 const dishFor = [
   [/tray ?bake|leftover stuffed/, "tray"],
   [/eggs? on toast/, "top"],
-  [/pizza|rice ?cakes?|crackers?|\bbark\b|stuffed/, "top"], [/boiled eggs?|\bapple/, "plate"], [/edamame|hummus/, "bowl"], [/shakshuka|frittata|omelette|skillet|halloumi fajita/, "skillet"], [/marry me|curry|stew|chilli con|soup|dhal|dal\b|casserole/, "pot"], [/poke|salad|couscous|fajita|burrito/, "wide"], [/overnight|chia|jar/, "jar"],
+  [/muffin/, "plate"], [/pizza|rice ?cakes?|crackers?|\bbark\b|stuffed/, "top"], [/boiled eggs?|\bapple/, "plate"], [/edamame|hummus/, "bowl"], [/shakshuka|frittata|omelette|skillet|halloumi fajita/, "skillet"], [/marry me|curry|stew|chilli con|soup|dhal|dal\b|casserole/, "pot"], [/poke|salad|couscous|fajita|burrito/, "wide"], [/overnight|chia|jar/, "jar"],
   [/yogh?urt|porridge|oats|breakfast|granola|smoothie/, "small"], [/rice|noodle|ramen|stir|teriyaki/, "rice"], [/bake|roast|tray|lasagne|traybake/, "tray"], [/toast|sandwich|wrap|pancake|taco|bagel/, "plate"],
 ];
 const foodFor = [
@@ -82,7 +83,7 @@ const foodFor = [
   ["meatballs", /marry me|meatball/], ["sausage", /sausage/], ["broccoli", /^(?!.*pasta).*broccoli/], ["pasta", /pasta|spaghetti|penne|lasagne/],
   ["poachedtoast", /poached eggs? on toast/], ["scrambledtoast", /scrambled eggs? on toast/], ["friedtoast", /fried eggs? on toast/], ["scoop", /protein (powder|porridge)/],
   ["ricecake", /rice ?cakes?/], ["cracker", /crackers/], ["bark", /\bbark\b/], ["fullpepper", /leftover stuffed pepper/], ["stuffed", /stuffed mini pepper/], ["pod", /edamame/], ["boiled", /boiled eggs?/], ["burger", /burger/], ["egg", /\beggs?\b|shakshuka/], ["tin", /tuna/], ["fish", /salmon|cod\b|fish(?! sauce)|mackerel|sardine|prawn/], ["pepper", /fajita|bell pepper|red pepper|\bpeppers\b/], ["chicken", /chicken(?! sausage)|turkey/],
-  ["strawberry", /strawberr|berry|berries/], ["blueberry", /blueberr|berry|berries/], ["banana", /banana/], ["apple", /\bapples?\b/], ["peanut", /peanut/], ["bread", /toast|(?<!pitta )bread|bagel|sandwich/], ["chilli", /thai|curry|chilli/], ["avocado", /avocado/], ["lime", /lime|lemon/],
+  ["muffin", /muffin/], ["strawberry", /strawberr|berry|berries/], ["blueberry", /blueberr|berry|berries/], ["banana", /banana/], ["apple", /\bapples?\b/], ["peanut", /peanut/], ["bread", /toast|(?<!pitta )bread|bagel|sandwich/], ["chilli", /thai|curry|chilli/], ["avocado", /avocado/], ["lime", /lime|lemon/],
   ["tomato", /tomato/], ["carrot", /carrot/], ["cucumber", /cucumber/], ["leaf", /spinach|basil|coriander|parsley|lettuce|kale|rocket|salad/],
 ];
 window.reframeDrawing = recipe => {
