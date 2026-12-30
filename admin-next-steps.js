@@ -5,6 +5,7 @@
  const db=window.reframeSupabaseClient;
  if(!db)return;
  const site="https://www.reframelifecoaching.co.uk/";
+ const callPage="https://calendar.app.google/6BjHn368NYNgD2X28"; // Estelle's booking page in Google Calendar (74 account)
  const dateKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
  const today=()=>dateKey(new Date());
  const addDays=(from,days)=>{const d=new Date(String(from).length===10?from+"T12:00:00":from);d.setDate(d.getDate()+days);return dateKey(d);};
@@ -36,7 +37,7 @@
    return {subject:"Your Reframe Life questionnaire",body:"Hi "+name+",\n\nWhen you have ten quiet minutes, could you fill in your questionnaire? I need it before I can start on your programme:\n"+site+"onboarding.html\n\nUse the login you made when you paid. If anything isn’t working or you’re not sure what to write, just reply and I’ll help."+signOff};
   },
   call(name){
-   return {subject:"Shall we book your first call?",body:"Hi "+name+",\n\nThank you for filling in your questionnaire. Before I write your plan, I’d love to have a video call, so I can ask you a few questions and make sure it fits your life.\n\nWhich days and times usually suit you? Send me two or three and I’ll pick one."+signOff};
+   return {subject:"Shall we book your first call?",body:"Hi "+name+",\n\nThank you for filling in your questionnaire. Before I write your plan, I’d love to have a video call, so I can ask you a few questions and make sure it fits your life.\n\nYou can pick a time that suits you here:\n"+callPage+"\n\nIt takes about 30 minutes. If none of the times work, just reply with a few that do and we’ll sort it out."+signOff};
   },
   carryOn(name,end){
    return {subject:"What would you like to do next?",body:"Hi "+name+",\n\nYour plan finishes on "+longDate(end)+", and I’ve loved working with you.\n\nI’d like to hear how you’re feeling about it all, and whether you’d like to carry on. If you would, I’ll go through the options with you. If you’d rather carry on by yourself, that’s great too."+signOff};
