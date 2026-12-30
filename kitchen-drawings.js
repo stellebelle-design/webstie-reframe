@@ -7,6 +7,8 @@ const food = {
   chilli: '<path d="M13 13c1 13 9 22 27 23-15 7-34-1-33-21 0-5 6-6 6-2z"/><path d="M10 11c0-4 2-6 6-7"/><path d="M13 21c2 5 5 8 9 11"/>',
   lime: '<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="13.500"/><path d="M24 11v26M12.700 17.500l22.600 13M12.700 30.500l22.600-13"/>',
   egg: '<path d="M23 7c7 0 8 5 12 8s8 8 5 14-9 4-13 7-12 4-16-2-1-9-2-14 5-13 14-13z"/><circle cx="24" cy="23" r="7"/>',
+  boiled: '<path d="M17 5c7 0 12 11 12 20s-5 14-12 14S5 34 5 25 10 5 17 5z"/><circle cx="17" cy="26" r="6.500"/><path d="M31 13c6 0 12 9 12 17s-4 12-11 12c-3 0-5-1-7-3"/><path d="M32 24c4 0 6 3 6 6s-3 6-6 6"/>',
+  ricecake: '<path d="M24 5c3-1 5 1 8 2s5 2 7 5 4 5 4 8-1 5-1 8-2 6-5 8-5 4-8 5-6 2-9 1-6-2-8-4-5-4-6-7-1-6-1-9 1-6 3-8 4-5 7-6 6-3 9-3z"/><path d="M15 15c5-5 14-4 18 1s3 13-3 16-14 2-17-4-2-9 2-13z"/><path d="M19 20c4-3 8 2 11-1M17 26c4-3 9 2 14-1"/>',
   fish: '<path d="M5 24c7-12 21-13 29-3l9-7c-2 6-2 14 0 20l-9-7c-8 10-22 9-29-3z"/><circle cx="13" cy="22" r=".8"/><path d="M19 16c3 5 3 11 0 16M26 21c1 2 1 4 0 6"/>',
   avocado: '<path d="M24 5c5 0 7 5 9 11s7 9 7 16c0 7-7 11-16 11S8 39 8 32c0-7 5-10 7-16s4-11 9-11z"/><circle cx="24" cy="29" r="6"/>',
   tin: '<ellipse cx="24" cy="15" rx="17" ry="7"/><path d="M7 15v26M41 15v26"/><ellipse cx="24" cy="15" rx="5" ry="2"/><path d="M15 30c4-4 9-4 13 0l4-3v6l-4-3c-4 4-9 4-13 0z"/>',
@@ -17,6 +19,7 @@ const food = {
   strawberry: '<path d="M24 43c-9-4-16-13-15-21 1-6 9-7 15-4 6-3 14-2 15 4 1 8-6 17-15 21z"/><path d="M24 18c-3-5-7-7-11-6 2 4 6 6 11 6 5 0 9-2 11-6-4-1-8 1-11 6zM24 14V7"/><path d="M17 26v1M24 25v1M31 26v1M20 32v1M28 32v1"/>',
   blueberry: '<circle cx="16" cy="28" r="11"/><circle cx="35" cy="25" r="9"/><path d="M12 23l4 2 4-2-1 4M32 20l3 2 3-2"/>',
   banana: '<path d="M10 9c1 16 11 26 30 26 1 3 0 5-3 6C17 43 5 30 6 11z"/><path d="M10 9L8 5 5 6l1 5M40 35l3 1M9 16c3 12 12 20 26 22"/>',
+  apple: '<path d="M24 15c8-5 18 0 17 11-1 9-7 17-12 17-2 0-3-1-5-1s-3 1-5 1C14 43 8 35 7 26 6 15 16 10 24 15z"/><path d="M24 15c0-4 1-7 4-10M27 9c3-4 7-4 10-3-2 4-6 5-10 3zM12 24c0-3 2-5 4-6"/>',
   chicken: '<path d="M29 31c-7 4-16 2-20-4S7 11 15 8s17 3 18 11c1 5-1 9-4 12z"/><path d="M29 31l7 7c-1 3 1 5 3 4s2-2 2-3c2 0 3-1 3-3s-3-3-5-2l-7-7M14 14c-2 2-2 5-1 7"/>',
   carrot: '<path d="M8 42c2-12 8-23 17-25 6 0 8 4 7 8-3 9-13 14-24 17z"/><path d="M27 17c-1-5 0-9 3-12M30 19c2-5 6-8 11-9M32 22c4-2 8-2 11 0M17 27l4 3M13 33l4 3M24 22l3 2"/>',
   bread: '<path d="M10 42V22C4 18 6 8 15 8h18c9 0 11 10 5 14v20z"/><path d="M15 37V20c-4-3-3-7 1-7h16c4 0 5 4 1 7v17"/>',
@@ -45,17 +48,17 @@ function draw({ dish = "bowl", in: [a, b], extra = "" }) {
 const steam = '<path d="M41 14c-3-3 3-5 0-9M49 15c-3-3 3-5 0-9"/>';
 // The first line that fits is used, so the more particular ones come first.
 const dishFor = [
-  [/shakshuka|frittata|omelette|skillet/, "skillet"], [/curry|stew|chilli con|soup|ramen|dhal|dal\b|casserole/, "pot"], [/poke|salad|fajita|burrito/, "wide"], [/overnight|chia|jar/, "jar"],
+  [/rice ?cakes?|boiled eggs?/, "plate"], [/shakshuka|frittata|omelette|skillet/, "skillet"], [/curry|stew|chilli con|soup|ramen|dhal|dal\b|casserole/, "pot"], [/poke|salad|fajita|burrito/, "wide"], [/overnight|chia|jar/, "jar"],
   [/yogh?urt|porridge|oats|breakfast|granola|smoothie/, "small"], [/rice|noodle|stir/, "rice"], [/bake|roast|tray|lasagne|traybake/, "tray"], [/toast|sandwich|wrap|pancake|taco|bagel/, "plate"],
 ];
 const foodFor = [
-  ["burger", /burger/], ["egg", /\beggs?\b|shakshuka/], ["tin", /tuna/], ["fish", /salmon|cod\b|fish(?! sauce)|mackerel|sardine|prawn/], ["pepper", /fajita|bell pepper|red pepper|\bpeppers\b/], ["chicken", /chicken|turkey/],
-  ["strawberry", /strawberr|berry|berries/], ["blueberry", /blueberr|berry|berries/], ["banana", /banana/], ["bread", /toast|bread|bagel|sandwich/], ["chilli", /thai|curry|chilli/], ["avocado", /avocado/], ["lime", /lime|lemon/],
+  ["ricecake", /rice ?cakes?/], ["boiled", /boiled eggs?/], ["burger", /burger/], ["egg", /\beggs?\b|shakshuka/], ["tin", /tuna/], ["fish", /salmon|cod\b|fish(?! sauce)|mackerel|sardine|prawn/], ["pepper", /fajita|bell pepper|red pepper|\bpeppers\b/], ["chicken", /chicken|turkey/],
+  ["strawberry", /strawberr|berry|berries/], ["blueberry", /blueberr|berry|berries/], ["banana", /banana/], ["apple", /\bapples?\b/], ["bread", /toast|bread|bagel|sandwich/], ["chilli", /thai|curry|chilli/], ["avocado", /avocado/], ["lime", /lime|lemon/],
   ["tomato", /tomato/], ["carrot", /carrot/], ["leaf", /spinach|basil|coriander|parsley|lettuce|kale|rocket|salad/],
 ];
 window.reframeDrawing = recipe => {
   const title = String(recipe.title || "").toLowerCase(), rest = (recipe.ingredients || []).join(" ").toLowerCase();
-  const inside = [...new Set([...foodFor.filter(f => f[1].test(title)), ...foodFor.filter(f => f[1].test(rest))].map(f => f[0]))];
+  const inside = [...new Set([...foodFor.filter(f => f[1].test(title)), ...foodFor.filter(f => f[1].test(rest))].map(f => f[0]))].filter((name, i, all) => name !== "egg" || !all.includes("boiled"));
   for (const spare of ["leaf", "tomato"]) if (inside.length < 2 && !inside.includes(spare)) inside.push(spare);
   const dish = (dishFor.find(d => d[0].test(title)) || [0, "bowl"])[1];
   if (dish === "skillet") return draw({ dish, in: [inside.includes("egg") ? "egg" : inside[0], "leaf"] });
