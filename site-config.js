@@ -6,8 +6,8 @@ window.REFRAME_SITE = {
   // Only turn this on once everything on the launch checklist is done.
   bookingsOpen: false,
 
-  // true = show the EmailOctopus sign-up. Finish the full privacy policy first.
-  emailSignUp: false,
+  // true = show the "Join my email list" button, which opens the EmailOctopus form. false = hide it.
+  emailSignUp: true,
 
   // "on"   = show the January offer
   // "full" = all five places are taken: show the thank-you message instead

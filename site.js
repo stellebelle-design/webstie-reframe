@@ -24,11 +24,26 @@
 
   const signUp = document.querySelector("#emailSignUp");
   if (signUp && config.emailSignUp === true) {
-    const script = document.createElement("script");
-    script.async = true;
-    script.src = "https://eomail5.com/form/660862b2-b74a-11f1-b448-7b91a51409b4.js";
-    script.dataset.form = "660862b2-b74a-11f1-b448-7b91a51409b4";
-    signUp.append(script);
+    // The form uses Google reCAPTCHA, which sets a cookie, so it only loads when someone asks for it.
+    const invite = document.createElement("div");
+    invite.className = "sign-up-invite";
+    invite.innerHTML = '<button type="button" class="btn btn-ghost">Join my email list</button>'
+      + '<p>This opens a form from EmailOctopus. It uses Google reCAPTCHA to stop spam, which sets a cookie. '
+      + '<a href="privacy.html">Privacy policy</a></p>';
+    // EmailOctopus opens its form when a button with this id is pressed, so the first press
+    // loads the form and then presses again.
+    const formId = "660862b2-b74a-11f1-b448-7b91a51409b4";
+    const button = invite.querySelector("button");
+    button.dataset.eoFormToggleId = formId;
+    button.addEventListener("click", () => {
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = "https://eomail5.com/form/" + formId + ".js";
+      script.dataset.form = formId;
+      script.onload = () => button.click();
+      signUp.append(script);
+    }, { once: true });
+    signUp.append(invite);
   }
 
   const offer = offerState();
