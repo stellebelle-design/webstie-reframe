@@ -39,6 +39,7 @@ const time = r => { const n = (Number(r.prep_minutes) || 0) + (Number(r.cook_min
 const questionnaire = '<a class="btn main" href="onboarding.html" style="margin-top:24px">Complete your questionnaire</a>';
 const hero = () => {
   const hi = me.name ? `Hi ${esc(me.name)}` : "Hi";
+  if (preview) return `<div class="hero">${ring()}<p>${hi},</p><h1>estelle’s client hub</h1><p>This is what your coaching clients see. Their programme shows here once it’s ready.</p></div>`;
   if (sessions().length) {
     const s = nextUp(), later = me.start && local(new Date()) < me.start;
     return `<div class="hero">${ring()}<p>${hi}, ${later ? `you start on ${day(me.start, true)}. First up is` : "next up is"}</p><h1>${esc(s.name)}</h1><p>${count(s.exercises.length, "exercise")}${me.programme.time ? ", " + esc(me.programme.time) : ""}</p><a class="btn main" href="workout.html" style="margin-top:24px">Start workout</a></div>`;
@@ -131,7 +132,7 @@ function draw() {
   // Links inside a guide jump to its own pages, not to another part of the client space.
   guide?.shadowRoot?.addEventListener("click", e => { const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); guide.shadowRoot.getElementById(a.hash.slice(1))?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } });
   $("#foot").hidden = false;
-  $("#foot").innerHTML = `${me.form ? '<a href="onboarding.html">My questionnaire</a>' : ""}${me.sixMonth ? '<a href="end-my-plan.html">End my plan</a>' : ""}<a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>${preview ? "" : '<button type="button" class="plain" data-do="out">Sign out</button>'}`;
+  $("#foot").innerHTML = `${me.form ? '<a href="onboarding.html">My questionnaire</a>' : ""}${me.sixMonth ? '<a href="end-my-plan.html">End my plan</a>' : ""}<a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>${preview ? '<a href="client-hub.html">Back to your hub</a>' : '<button type="button" class="plain" data-do="out">Sign out</button>'}`;
   const tab = { guide: "kitchen", stuck: "kitchen", checkin: "progress" }[v] || v;
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   // Put back anything half written, so a redraw never loses it.
@@ -259,16 +260,9 @@ async function findProgramme(id) {
   if (["today", "train", "simple"].includes(shown)) redraw();
 }
 const refresh = () => busy ||= load().then(() => redraw()).catch(error => console.error("Could not refresh:", error?.message || error)).finally(() => busy = null);
-const previewData = async () => { // For Estelle: real recipes and words, a made-up client.
+const previewData = async () => { // For Estelle: the plain space, as a new coaching client sees it, with the real recipes, words and guides.
   const [recipes, content] = await Promise.all([readRecipes(async (q, other) => { const { data, error } = await q; return error ? other : data; }), db.from("client_content").select("key,body")]);
-  const ago = n => new Date(Date.now() - n * 864e5), mon = k => { const d = monday(); d.setDate(d.getDate() - 7 * k); return local(d); };
-  const ex = (name, a) => ({ name, exercises: a.map(n => ({ name: n })) }), done = (n, session_name, kg) => ({ session_name, finished_at: ago(n).toISOString(), sets: Object.entries(kg).map(([performed_as, k]) => ({ performed_as, kg: k })) });
-  return { coaching: true, form: true, ready: true, start: mon(3), name: "Maya", sheet: "", reviews: [], reflections: [], recipes, content: content.data && Object.fromEntries(content.data.map(c => [c.key, c.body])),
-    note: "This is where a note from you shows. If you haven’t written one, there’s no box.",
-    programme: { time: "about 45 minutes", sessions: [ex("lower body 1", ["Hip thrust", "Leg press", "Seated hamstring curl", "Calf raise"]), ex("upper body", ["Machine shoulder press", "Seated cable row", "Lat pulldown"]), ex("lower body 2", ["RDL", "Goblet squat", "Leg extension"])] },
-    workouts: [done(18, "lower body 1", { "Hip thrust": 40, "Leg press": 60 }), done(9, "lower body 1", { "Hip thrust": 42.5, "Leg press": 65 }), done(1, "lower body 2", { "Hip thrust": 45, "Leg press": 70 })],
-    checkins: [[1, 4], [2, 3], [3, 2]].map(([k, energy], i) => ({ week_start: mon(k), energy, mood: 4, confidence: 3, consistency: 4, wins: "Went on my own for the first time", support_needed: "", coach_feedback: i ? "Going on your own is huge. Well done!" : "" })),
-    wins: ["Took the stairs without thinking about it", "Asked someone how a machine worked", "Slept through the night"].map((win, i) => ({ id: "w" + i, win })) };
+  return { coaching: true, name: "Estelle", sheet: "", recipes, content: content.data && Object.fromEntries(content.data.map(c => [c.key, c.body])), workouts: [], checkins: [], reviews: [], reflections: [], wins: [] };
 };
 
 document.addEventListener("click", e => { const b = e.target.closest("[data-do]"); if (b) act[b.dataset.do](b.dataset.v); else if (e.target === $("#pop")) $("#pop").close(); });
@@ -296,7 +290,7 @@ addEventListener("pageshow", e => { if (e.persisted) { loadedAt = 0; back(); } }
     const [access, admin] = await Promise.all([db.from("client_access").select("status").eq("user_id", user.id).maybeSingle(), db.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle()]);
     if (access.error) throw access.error;
     if (access.data?.status !== "active") return location.replace("client-hub.html"); // It explains, and signs them out.
-    preview = !!admin.data; $("#previewBanner").hidden = !preview;
+    preview = !!admin.data;
     try { ui.list = JSON.parse(localStorage.getItem(listKey())) || []; } catch { /* Start fresh. */ }
     if (preview) me = await previewData(); else await load();
     draw();
