@@ -13,7 +13,7 @@
     if(error){message.textContent="We couldn't sign you in. Check your details or contact Estelle.";return;}
     const {data:access,error:accessError}=await client.from("client_access").select("status").eq("user_id",data.user.id).maybeSingle();
     if(accessError || !access || access.status!=="active"){
-      await client.auth.signOut();
+      await client.auth.signOut({scope:"local"});
       message.textContent="Your client access is not active. Please contact Estelle.";
       return;
     }

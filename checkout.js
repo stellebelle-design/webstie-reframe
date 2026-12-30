@@ -200,7 +200,7 @@
 
   accountSignOutButton.addEventListener("click", async () => {
     if (!supabase) return;
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     lockCheckout();
     setAccountMode("signin");
     showAccountStatus("You've been signed out.");

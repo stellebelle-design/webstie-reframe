@@ -45,7 +45,7 @@
     const price = january ? `${plan.january} (my January price, usually ${plan.price})` : plan.price;
     return {
       subject: "Your place with Reframe Life Coaching",
-      body: `Hi ${item.name.trim()},
+      body: `Hi ${item.name.trim().split(/\s+/)[0]},
 
 Thank you for telling me about yourself and your goals. I’d love to coach you.
 
@@ -66,7 +66,7 @@ Reframe Life Coaching`
   function declineEmail(item) {
     return {
       subject: "Your Reframe Life Coaching application",
-      body: `Hi ${item.name.trim()},
+      body: `Hi ${item.name.trim().split(/\s+/)[0]},
 
 Thank you for getting in touch and for taking the time to tell me about yourself.
 
