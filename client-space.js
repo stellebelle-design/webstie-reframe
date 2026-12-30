@@ -18,7 +18,7 @@ const wa = `https://wa.me/${PHONE}?text=${encodeURIComponent("Hi Estelle!")}`;
 
 let db, user, preview = false, loadedAt = 0, busy = null;
 let me = null; // Everything read from the database.
-let ui = { meal: "All", tags: [], mix: [], flavour: [], list: [], fields: {}, open: {} }; // What they've tapped or typed.
+let ui = { meal: "All", tags: [], list: [], fields: {}, open: {} }; // What they've tapped or typed.
 const listKey = () => "reframe-list-" + user.id;
 const keepList = () => { if (!preview) try { localStorage.setItem(listKey(), JSON.stringify(ui.list)); } catch { /* Private browsing: it lasts while the page is open. */ } };
 
@@ -93,20 +93,9 @@ ${!me.recipes ? `<div class="box">${failed}</div>` : !me.recipes.length ? '<div 
 <div class="box">${ui.list.length ? ui.list.map((x, i) => `<label class="item"><input type="checkbox" id="it-${i}" data-item="${i}" ${x.done ? "checked" : ""}><span>${esc(x.t)}</span></label>`).join("") : "<p>Your list is empty. Add a recipe to start it.</p>"}
 <label>Add something else<input id="add" maxlength="80" placeholder="Milk" enterkeyhint="done"></label>
 <div class="acts"><button type="button" data-do="add">Add</button>${ui.list.length ? '<button type="button" class="main" data-do="save">Save my list</button><button type="button" class="plain" data-do="empty">Clear it</button>' : ""}</div><p id="saved" class="soft" role="status"></p></div></section>
-<section><h2>bit stuck?</h2><p class="soft">Not many ingredients in, or no idea what to make?</p><div class="box sand"><h3>Start with what you’ve got</h3><p>My guides to putting together a good, balanced meal, even when the fridge looks empty.</p><button type="button" class="main" data-do="tab" data-v="stuck" style="margin-top:18px">Help me out</button></div></section></div>`; },
+<section><h2>bit stuck?</h2><p class="soft">Not many ingredients in, or no idea what to make?</p><div class="box sand"><h3>Bowl food</h3><p>My guide to putting together a good, balanced meal, even when the fridge looks empty.</p><button type="button" class="main" data-do="tab" data-v="stuck" style="margin-top:18px">Open the guide</button></div></section></div>`; },
 
-stuck: () => {
-  const k = me.content?.kitchen;
-  // Used for the bowl and for the flavour builder: pick one from each row, and see it put together.
-  const builder = (which, rows) => { const chosen = i => ui[which][i] ?? rows[i][1][0], plain = rows.map((_, i) => { const x = chosen(i).replace(" (budget option)", ""); return i ? x.toLowerCase() : x; });
-    return `<div class="two">${rows.map(([n, a], i) => `<div><h3 style="margin-top:20px">${esc(n)}</h3><div class="chips" style="margin:10px 0 0" role="group" aria-label="${esc(n)}">${a.map(x => `<button type="button" data-do="${which}" data-v="${i}|${esc(x)}" aria-pressed="${chosen(i) === x}">${esc(x)}</button>`).join("")}</div></div>`).join("")}</div>
-<div class="box sand" role="status"><h3>${esc(plain[0])} with ${esc(plain.slice(1, -1).join(", "))} and ${esc(plain.at(-1))}</h3>`; };
-  return `<button type="button" class="plain" data-do="tab" data-v="kitchen">Back to the kitchen</button><h1>bit stuck?</h1>${!k ? failed : `<p style="margin-top:10px">You’ve probably got more dinners in than you think.</p>
-<section><h2>build a bowl</h2><p class="soft">It’s what I do when I don’t know what to eat. Pick one of each from what you’ve got in.</p>${builder("mix", k.mix)}<p>Cook it your way. Check the packets if you have an allergy.</p><button type="button" class="plain" data-do="flavours">Stuck for flavours?</button></div></section>
-<section id="flavours" style="scroll-margin-top:70px"><h2>the flavour builder</h2><p class="soft">Pick one of each, mix, taste, then add a bit more of whatever it needs.</p>${builder("flavour", k.flavours)}<p>Tastes a bit flat? Add something sharp. Too sharp? Add something creamy.</p></div></section>
-<div class="two">${k.favourites.map(([n, a]) => `<div class="box"><h3>${esc(n)}</h3><p>${esc(a.join(", "))}</p></div>`).join("")}</div>
-<p class="soft" style="margin-top:14px">Mixes, pastes and sauces can contain things like nuts, mustard or celery, so check the label if you have an allergy.</p>
-<section><h2>my guides</h2>${k.guides.map((g, i) => `<button type="button" class="row" data-do="guide" data-v="${i}"><span><b>${esc(cap(g.title))}</b></span><span class="pill">Read it</span></button>`).join("")}<p class="soft" style="margin-top:18px">There are more food ideas on my Instagram, <a href="https://www.instagram.com/estelle.yummyfood" target="_blank" rel="noopener">@estelle.yummyfood</a>.</p></section>`}`; },
+stuck: () => `<button type="button" class="plain" data-do="tab" data-v="kitchen">Back to the kitchen</button>${me.content?.["bowl-food"] ? '<div id="guide" style="margin-top:14px"></div>' : `<h1>bowl food</h1>${failed}`}`,
 
 progress: () => { const up = lifts(), energy = me.checkins.filter(c => c.energy).slice(0, 8).reverse();
   return `<h1 style="margin-top:20px">look how far you’ve come</h1>
@@ -134,6 +123,8 @@ function draw() {
   $("nav").hidden = !me.coaching;
   $("#contact").innerHTML = me.coaching ? `<a href="${wa}" target="_blank" rel="noopener">Message Estelle</a>` : `<a href="mailto:${EMAIL}">Email me</a>`;
   $("#app").innerHTML = views[v]();
+  // The guide has its own styles, so it's kept separate from the rest of the page. Only Estelle can change what's in it.
+  const guide = $("#guide"); if (guide) guide.attachShadow({ mode: "open" }).innerHTML = `<style>${me.content["bowl-food"].css}</style>${me.content["bowl-food"].html}`;
   $("#foot").hidden = false;
   $("#foot").innerHTML = `${me.form ? '<a href="onboarding.html">My questionnaire</a>' : ""}${me.sixMonth ? '<a href="end-my-plan.html">End my plan</a>' : ""}<a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>${preview ? "" : '<button type="button" class="plain" data-do="out">Sign out</button>'}`;
   const tab = { stuck: "kitchen", checkin: "progress" }[v] || v;
@@ -155,9 +146,6 @@ close: () => $("#pop").close(),
 meal: v => { ui.meal = v; redraw(); },
 tag: v => { ui.tags = ui.tags.includes(v) ? ui.tags.filter(x => x !== v) : [...ui.tags, v]; redraw(); },
 clear: () => { ui.meal = "All"; ui.tags = []; redraw(); },
-mix: v => { const [i, x] = v.split("|"); ui.mix[i] = x; redraw(); },
-flavour: v => { const [i, x] = v.split("|"); ui.flavour[i] = x; redraw(); },
-flavours: () => $("#flavours").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }),
 put: v => { me.recipes.find(r => String(r.id) === v).ingredients.forEach(put); keepList(); draw(); $("#putted").textContent = "Added to your shopping list."; },
 add: () => { const t = $("#add").value.trim(); if (t) { put(t); ui.fields.add = ""; keepList(); redraw(); } $("#add").focus({ preventScroll: true }); },
 empty: () => { ui.list = []; keepList(); redraw(); },
@@ -171,7 +159,6 @@ moment: v => { const m = moments().find(x => x.id === v), go = m.go && (m.go[0] 
   pop(`<p class="thought"><s>${esc(m.thought)}</s></p><p class="re">${esc(m.reframe)}</p><p>${esc(m.text)}</p><div class="box sand"><h3 style="margin-top:0">Try this now</h3><p>${esc(m.now)}</p></div>${m.more ? `<p class="soft" style="margin-top:14px">${esc(m.more)}</p>` : ""}<div class="acts">${go || ""}${shut}</div>`); },
 recipe: v => { const r = me.recipes.find(x => String(x.id) === v), facts = [r.calories && r.calories + " kcal", r.protein && r.protein + "g protein", r.carbohydrates && r.carbohydrates + "g carbs", r.fat && r.fat + "g fat"].filter(Boolean).join(", ");
   pop(`${r.photo ? `<img class="photo" src="${esc(r.photo)}" alt="">` : ""}<h2 style="text-transform:none">${esc(r.title)}</h2>${r.description ? `<p style="margin-top:8px">${esc(r.description)}</p>` : ""}<p class="soft" style="margin-top:6px">${time(r)}</p><h3>What you need</h3><ul>${(r.ingredients || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul><h3>How I make it</h3><ol>${(r.instructions || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol><div class="box"><p><b style="font-weight:500">Allergens:</b> ${esc(r.allergens || "I haven’t listed these yet, so please ask me.")}</p>${r.swap ? `<p><b style="font-weight:500">Swap:</b> ${esc(r.swap)}</p>` : ""}</div><p class="soft" style="margin-top:14px">If you have an allergy, always check the packets too.${facts ? ` Roughly, per serving: ${esc(facts)}.` : ""}</p><p id="putted" role="status"></p><div class="acts"><button type="button" class="main" data-do="put" data-v="${esc(r.id)}">Add to my shopping list</button>${shut}</div>`); },
-guide: v => { const g = me.content.kitchen.guides[v]; pop(`<h2>${esc(g.title)}</h2>${g.text.map(t => `<p style="margin-top:14px">${esc(t)}</p>`).join("")}<p class="soft" style="margin-top:16px">This is general information. If you have a medical condition, an allergy or a history of difficulties with food, please speak to your GP or a registered dietitian.</p><div class="acts">${shut}</div>`); },
 allwins: () => { ui.allWins = true; redraw(); },
 win: async b => {
   const win = $("#win").value.trim(), button = $('[data-do="win"]');
