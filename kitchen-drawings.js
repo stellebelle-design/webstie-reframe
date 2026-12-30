@@ -19,6 +19,10 @@ const food = {
   scrambledtoast: '<path d="M10 43V22C3 18 5 6 16 6h16c11 0 13 12 6 16v21q-14 2-28 0z"/><path d="M14 18c-2-4 3-8 6-5 2-4 8-3 8 0 4-2 8 2 5 5 4 2 3 7 0 8 3 3 1 8-3 7-1 4-7 4-8 1-4 3-9 0-7-4-4-1-4-6-1-7-3-1-3-5 0-5z"/><path d="M19 19c2-2 4 0 5-2M27 22c2 0 3 2 1 3M18 27c2-1 3 1 5 0M25 31c1-1 3-1 3 1"/>',
   friedtoast: '<path d="M10 43V22C3 18 5 6 16 6h16c11 0 13 12 6 16v21q-14 2-28 0z"/><path d="M23 12c6-1 7 4 10 7s4 8 0 11-6 2-9 6-9 1-10-4-3-7-1-11 4-8 10-9z"/><circle cx="23.500" cy="23.500" r="5.500"/><path d="M21 22c.5-1 1-1.500 2-1.500M30 27h1M17 30h1M27 17h1"/>',
   scoop: '<path d="M7 20h24l-3 16c0 2-2 3-4 3H14c-2 0-4-1-4-3z"/><path d="M7 20c3-7 7-10 12-10s9 3 12 10M31 21l13-7c3-1 3 4 1 5l-15 8"/><path d="M15 16h1M20 14h1M23 17h1"/>',
+  sausage: '<path d="M7 22c0-6 7-8 11-4 6 6 13 8 21 6 6-1 9 7 3 10-12 5-25 1-33-7-1-1-2-3-2-5z"/><path d="M7 20l-4-3M44 28l3 2M17 24l4-3M25 29l3-4M33 31l1-5"/>',
+  broccoli: '<path d="M18 28c-7 3-13-3-10-9-3-6 4-11 9-9 3-6 13-6 15 0 6-2 12 4 9 9 3 6-4 12-10 9"/><path d="M18 28c3 5 3 10 2 15h9c-1-5 0-10 2-15M18 28c2 2 4 2 6 0 2 2 5 2 7 0M16 18c2-2 5-1 6 1M29 16c2-1 5 0 5 2"/>',
+  pasta: '<path d="M6 12c4 1 11 6 15 9 2-1 4-1 6 0 4-3 11-8 15-9-1 3-1 5 1 7-2 2-2 4-1 6s-1 4 0 7c-4-1-11-4-15-7-2 1-4 1-6 0-4 3-11 6-15 7 1-3-1-5 0-7s1-4-1-6c2-2 2-4 1-7z"/><path d="M21 21c-1 1-1 3 0 4M27 21c1 1 1 3 0 4M24 21v4"/>',
+  meatballs: '<circle cx="14" cy="32" r="10"/><circle cx="34" cy="32" r="10"/><path d="M15 22c0-6 4-10 9-10s9 4 9 10"/><path d="M11 29l2 1M16 34l1-2M31 30l2-1M36 35l1-2M22 17l2 1M27 20l1-1"/>',
   fish: '<path d="M5 24c7-12 21-13 29-3l9-7c-2 6-2 14 0 20l-9-7c-8 10-22 9-29-3z"/><circle cx="13" cy="22" r=".8"/><path d="M19 16c3 5 3 11 0 16M26 21c1 2 1 4 0 6"/>',
   avocado: '<path d="M24 5c5 0 7 5 9 11s7 9 7 16c0 7-7 11-16 11S8 39 8 32c0-7 5-10 7-16s4-11 9-11z"/><circle cx="24" cy="29" r="6"/>',
   tin: '<ellipse cx="24" cy="15" rx="17" ry="7"/><path d="M7 15v26M41 15v26"/><ellipse cx="24" cy="15" rx="5" ry="2"/><path d="M15 30c4-4 9-4 13 0l4-3v6l-4-3c-4 4-9 4-13 0z"/>',
@@ -56,8 +60,9 @@ function draw({ dish = "bowl", in: [a, b], extra = "" }) {
   if (dish === "skillet") return wrap(skillet + at(a, 30, 45, .46) + at(a, 51, 50, .42, 70) + at(b, 45, 36, .24, 20) + at(b, 22, 54, .2, -40));
   if (dish === "top") return wrap(top + (/toast$/.test(a) ? at(a, 48, 48, 1.12, -10) : a === "ricecake" ? at(a, 35, 38, .72, -12) + at(a, 61, 58, .72, 40) : at(a, 33, 37, .64, -12) + at(a, 62, 42, .64, 20) + at(b, 46, 67, .5)));
   const id = "rim" + ++made;
-  return wrap(`<defs><clipPath id="${id}"><path d="M0 0h96v${dish === "jar" ? 45 : 52}H0z"/></clipPath></defs><g clip-path="url(#${id})">${extra === sticks ? at(a, 26, 38, .8, -10) + at(b, 51, 39, .66, 8) : dish === "jar" ? at(a, 40, 30, .7, -10) + at(b, 61, 32, .6, 10) : at(a, 32, 37, .84, -10) + at(b, 59, 38, .76, 10)}</g>${extra}${dishes[dish]}`);
+  return wrap(`<defs><clipPath id="${id}"><path d="M0 0h96v${dish === "jar" ? 45 : 52}H0z"/></clipPath></defs><g clip-path="url(#${id})">${extra === sticks ? at(a, 26, 38, .8, -10) + at(b, 51, 39, .66, 8) : dish === "jar" ? at(a, 40, 30, .7, -10) + at(b, 61, 32, .6, 10) : dish === "tray" ? at(a, 28, 38, .76, -8) + at(b, 67, 38, .72, 8) : at(a, 32, 37, .84, -10) + at(b, 59, 38, .76, 10)}</g>${extra}${dishes[dish]}`);
 }
+const hearts = '<path d="M37 15c-7-5-4-10 0-7 4-3 7 2 0 7zM56 11c-5-4-3-8 0-5 3-3 5 1 0 5z"/>';
 const steam = '<path d="M41 14c-3-3 3-5 0-9M49 15c-3-3 3-5 0-9"/>';
 // The first line that fits is used, so the more particular ones come first.
 const dishFor = [
@@ -66,8 +71,9 @@ const dishFor = [
   [/yogh?urt|porridge|oats|breakfast|granola|smoothie/, "small"], [/rice|noodle|stir/, "rice"], [/bake|roast|tray|lasagne|traybake/, "tray"], [/toast|sandwich|wrap|pancake|taco|bagel/, "plate"],
 ];
 const foodFor = [
+  ["meatballs", /marry me|meatball/], ["sausage", /sausage/], ["broccoli", /^(?!.*pasta).*broccoli/], ["pasta", /pasta|spaghetti|penne|lasagne/],
   ["poachedtoast", /poached eggs? on toast/], ["scrambledtoast", /scrambled eggs? on toast/], ["friedtoast", /fried eggs? on toast/], ["scoop", /protein (powder|porridge)/],
-  ["ricecake", /rice ?cakes?/], ["cracker", /crackers/], ["bark", /\bbark\b/], ["stuffed", /stuffed.*pepper/], ["pod", /edamame/], ["boiled", /boiled eggs?/], ["burger", /burger/], ["egg", /\beggs?\b|shakshuka/], ["tin", /tuna/], ["fish", /salmon|cod\b|fish(?! sauce)|mackerel|sardine|prawn/], ["pepper", /fajita|bell pepper|red pepper|\bpeppers\b/], ["chicken", /chicken|turkey/],
+  ["ricecake", /rice ?cakes?/], ["cracker", /crackers/], ["bark", /\bbark\b/], ["stuffed", /stuffed.*pepper/], ["pod", /edamame/], ["boiled", /boiled eggs?/], ["burger", /burger/], ["egg", /\beggs?\b|shakshuka/], ["tin", /tuna/], ["fish", /salmon|cod\b|fish(?! sauce)|mackerel|sardine|prawn/], ["pepper", /fajita|bell pepper|red pepper|\bpeppers\b/], ["chicken", /chicken(?! sausage)|turkey/],
   ["strawberry", /strawberr|berry|berries/], ["blueberry", /blueberr|berry|berries/], ["banana", /banana/], ["apple", /\bapples?\b/], ["peanut", /peanut/], ["bread", /toast|(?<!pitta )bread|bagel|sandwich/], ["chilli", /thai|curry|chilli/], ["avocado", /avocado/], ["lime", /lime|lemon/],
   ["tomato", /tomato/], ["carrot", /carrot/], ["cucumber", /cucumber/], ["leaf", /spinach|basil|coriander|parsley|lettuce|kale|rocket|salad/],
 ];
@@ -77,6 +83,6 @@ window.reframeDrawing = recipe => {
   for (const spare of ["leaf", "tomato"]) if (inside.length < 2 && !inside.includes(spare)) inside.push(spare);
   const dish = (dishFor.find(d => d[0].test(title)) || [0, "bowl"])[1];
   if (dish === "skillet") return draw({ dish, in: [inside.includes("egg") ? "egg" : inside[0], "leaf"] });
-  return draw({ dish, in: inside, extra: { pot: steam, small: spoon, rice: sticks, wide: /poke/.test(title) ? sticks : "" }[dish === "small" && /porridge/.test(title) ? "pot" : dish] || "" });
+  return draw({ dish, in: inside, extra: { pot: steam, tray: /marry me/.test(title) ? hearts : steam, small: spoon, rice: sticks, wide: /poke/.test(title) ? sticks : "" }[dish === "small" && /porridge/.test(title) ? "pot" : dish] || "" });
 };
 })();
