@@ -70,6 +70,8 @@ const lifts = () => {
   for (const w of me.workouts) { const top = new Map(); for (const s of w.sets) if (s.kg != null) top.set(s.performed_as, Math.max(top.get(s.performed_as) || 0, s.kg)); for (const [n, kg] of top) by.set(n, [...(by.get(n) || []), kg]); }
   return [...by].map(([n, a]) => [n, a[0], a.at(-1)]).filter(([, a, b]) => b > a && a > 0).sort((x, y) => y[2] / y[1] - x[2] / x[1]).slice(0, 5);
 };
+// Documents: any client_content row whose key starts with "guide-". A new row adds a new attachment.
+const guides = () => Object.entries(me.content || {}).filter(([key]) => key.startsWith("guide-")).sort((a, b) => a[1].order - b[1].order);
 const chip = (d, t, on) => `<button type="button" data-do="${d}" data-v="${esc(t)}" aria-pressed="${on}">${esc(t)}</button>`;
 
 const views = {
@@ -93,9 +95,9 @@ ${!me.recipes ? `<div class="box">${failed}</div>` : !me.recipes.length ? '<div 
 <div class="box">${ui.list.length ? ui.list.map((x, i) => `<label class="item"><input type="checkbox" id="it-${i}" data-item="${i}" ${x.done ? "checked" : ""}><span>${esc(x.t)}</span></label>`).join("") : "<p>Your list is empty. Add a recipe to start it.</p>"}
 <label>Add something else<input id="add" maxlength="80" placeholder="Milk" enterkeyhint="done"></label>
 <div class="acts"><button type="button" data-do="add">Add</button>${ui.list.length ? '<button type="button" class="main" data-do="save">Save my list</button><button type="button" class="plain" data-do="empty">Clear it</button>' : ""}</div><p id="saved" class="soft" role="status"></p></div></section>
-<section><h2>bit stuck?</h2><p class="soft">Not many ingredients in, or no idea what to make?</p><div class="box sand"><h3>Bowl food</h3><p>My guide to putting together a good, balanced meal, even when the fridge looks empty.</p><button type="button" class="main" data-do="tab" data-v="stuck" style="margin-top:18px">Open the guide</button></div></section></div>`; },
+<section><h2>bit stuck?</h2><p class="soft">Not many ingredients in, or no idea what to make? These are my guides to help.</p>${guides().length ? guides().map(([key, g]) => `<button type="button" class="doc" data-do="tab" data-v="${esc(key)}"><span class="cover">${ring()}<span>${esc(g.title)}</span></span><span><b>${esc(g.title)}</b><span class="soft">${esc(g.line)}</span><span class="pill">Open</span></span></button>`).join("") : failed}</section></div>`; },
 
-stuck: () => `<button type="button" class="plain" data-do="tab" data-v="kitchen">Back to the kitchen</button>${me.content?.["bowl-food"] ? '<div id="guide" style="margin-top:14px"></div>' : `<h1>bowl food</h1>${failed}`}`,
+guide: () => `<button type="button" class="plain" data-do="tab" data-v="kitchen">Back to the kitchen</button><div id="guide" style="margin-top:14px"></div>`,
 
 progress: () => { const up = lifts(), energy = me.checkins.filter(c => c.energy).slice(0, 8).reverse();
   return `<h1 style="margin-top:20px">look how far you’ve come</h1>
@@ -118,16 +120,16 @@ simple: () => `${hero()}${again()}${me.hadCoaching ? '<section><p>Your coaching 
 /* ---------- drawing ---------- */
 let shown = "";
 function draw() {
-  const h = location.hash.slice(1), v = !me.coaching ? "simple" : views[h] && h !== "simple" ? h : "today";
+  const h = location.hash.slice(1), doc = h.startsWith("guide-") && me.content?.[h], v = !me.coaching ? "simple" : doc ? "guide" : views[h] && !["simple", "guide"].includes(h) ? h : "today";
   document.body.classList.toggle("simple", !me.coaching);
   $("nav").hidden = !me.coaching;
   $("#contact").innerHTML = me.coaching ? `<a href="${wa}" target="_blank" rel="noopener">Message Estelle</a>` : `<a href="mailto:${EMAIL}">Email me</a>`;
   $("#app").innerHTML = views[v]();
   // The guide has its own styles, so it's kept separate from the rest of the page. Only Estelle can change what's in it.
-  const guide = $("#guide"); if (guide) guide.attachShadow({ mode: "open" }).innerHTML = `<style>${me.content["bowl-food"].css}</style>${me.content["bowl-food"].html}`;
+  const guide = $("#guide"); if (guide && doc) guide.attachShadow({ mode: "open" }).innerHTML = `<style>${doc.css}</style>${doc.html}`;
   $("#foot").hidden = false;
   $("#foot").innerHTML = `${me.form ? '<a href="onboarding.html">My questionnaire</a>' : ""}${me.sixMonth ? '<a href="end-my-plan.html">End my plan</a>' : ""}<a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>${preview ? "" : '<button type="button" class="plain" data-do="out">Sign out</button>'}`;
-  const tab = { stuck: "kitchen", checkin: "progress" }[v] || v;
+  const tab = { guide: "kitchen", checkin: "progress" }[v] || v;
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   // Put back anything half written, so a redraw never loses it.
   for (const [id, value] of Object.entries(ui.fields)) { const el = id.startsWith("r:") ? document.querySelector(`input[name="${id.slice(2)}"][value="${value}"]`) : document.getElementById(id); if (el) id.startsWith("r:") ? el.checked = true : el.value = value; }
