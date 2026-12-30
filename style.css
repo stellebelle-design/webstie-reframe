@@ -628,3 +628,5 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .sign-up-invite { max-width: 520px; margin: 0 auto; padding: 48px 24px; text-align: center; }
 .sign-up-invite p { margin-top: 14px; font-size: 0.88rem; color: var(--ink-soft); }
 .sign-up-invite a { text-decoration: underline; }
+/* The EmailOctopus form comes with a purple button: use the brand colours instead */
+[data-form="660862b2-b74a-11f1-b448-7b91a51409b4"] input[type="submit"].btn-primary { background: var(--ink) !important; border-color: var(--ink) !important; color: var(--cream) !important; }
