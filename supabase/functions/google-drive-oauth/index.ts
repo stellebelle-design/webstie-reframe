@@ -499,7 +499,7 @@ async function handle(req: Request): Promise<Response> {
         return reply("A valid questionnaire reference is required.", 400);
       }
       const { data: copy, error: copyError } = await admin.from("client_programme_copies")
-        .select("drive_file_id,user_id,client_name").eq("onboarding_id", onboardingId).maybeSingle();
+        .select("drive_file_id,user_id,client_name,product_key").eq("onboarding_id", onboardingId).maybeSingle();
       if (copyError) return reply("Could not load the client's programme link.", 500);
       if (!copy?.drive_file_id) return json({ shared: false, link: false, reason: "no-copy" });
       const { data: clientAuth, error: clientAuthError } = await admin.auth.admin.getUserById(copy.user_id);
@@ -564,6 +564,8 @@ async function handle(req: Request): Promise<Response> {
           "2. After each set, put in your weight and reps, then tap the tick. The rest timer starts by itself.\n" +
           "3. If a machine’s taken, tap “Need a swap?”. If you’ve forgotten how to do something, tap “How to do it”.\n" +
           "4. Tap “Finish workout” at the end to save it.\n\n" +
+          "This guide shows you everything, with pictures:\nhttps://www.reframelifecoaching.co.uk/guides/how-to-use-your-programme" +
+          (copy.product_key === "personalised_programme" ? "" : "-coaching") + ".pdf\n\n" +
           "Before your first session, read the “before you start” notes at home. The “Help” page shows you how to keep your workouts on your home screen.\n\n" +
           "If you’d like to see it on a laptop, you can open it as a spreadsheet from this email. " +
           (linkWanted ? "You don’t need a Google account. That link opens your programme for anyone who has it, so please keep it to yourself." : "") + "\n\n" +

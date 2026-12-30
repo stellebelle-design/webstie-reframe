@@ -27,6 +27,7 @@
   },
   welcome(name,oneOff,hasForm){
    return {subject:"Welcome to Reframe Life Coaching",body:"Hi "+name+",\n\nWelcome, I’m so pleased you’re here.\n\n"+
+    (oneOff?"":"Here’s your welcome pack. It tells you what happens next, what you can expect from me and how to get in touch:\n"+site+"guides/welcome-pack.pdf\n\n")+
     (hasForm?"Thank you for filling in your questionnaire. I’ll read it carefully and build everything around you.":"The first step is your questionnaire, so I can build everything around you. You can fill it in here, using the login you made when you paid:\n"+site+"onboarding.html")+
     (oneOff?"\n\nI’ll send your programme within five working days of getting your answers.":"\n\n"+(hasForm?"Next":"After that")+", we’ll have a video call to talk it all through. Once we’ve talked and I have everything I need, I’ll send your plan within five working days.")+
     "\n\nYou’ll follow your workouts on your phone while you’re in the gym. It shows you each exercise, times your rests and saves your weights. I’ll send you the link and show you how it works when it’s ready."+signOff};
@@ -107,7 +108,7 @@
    const plan=window.reframePlans[x.product_key],kind=x.user_id+(plan?":coaching":":"+x.id);
    if(!x.user_id||!["paid","active"].includes(x.payment_status)||seen.has(kind))return;
    seen.add(kind);
-   const name=names.get(x.user_id)||"New client",hello=/^New client/.test(name)?"there":first(name),to=contact.get(x.user_id)||"",bought=dateKey(new Date(x.created_at));
+   const name=names.get(x.user_id)||"New client",hello=/^New client|@/.test(name)?"there":first(name),to=contact.get(x.user_id)||"",bought=dateKey(new Date(x.created_at));
    if(ends.get(x.user_id)>=bought&&ends.get(x.user_id)<=today())return;
    const next=(step,job,mail)=>add(step+":"+x.id,{user_id:x.user_id,...job,title:job.title.replace(name,"[client]")},mail&&{to,...mail});
    const answered=form.get(x.id),shared=ready.get(x.id);

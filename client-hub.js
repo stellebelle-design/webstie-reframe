@@ -387,7 +387,7 @@
       .eq("user_id", session.user.id)
       .maybeSingle();
     if (error || data?.status !== "active") {
-      await client.auth.signOut();
+      await client.auth.signOut({ scope: "local" });
       hubShell.hidden = true;
       loginScreen.hidden = false;
       showMessage("We couldn't verify active client access for this account. Please contact Reframe Life if you think this is a mistake.");
@@ -484,7 +484,7 @@
   signOutButton?.addEventListener("click", async () => {
     if (!client) return;
     try {
-      await client.auth.signOut();
+      await client.auth.signOut({ scope: "local" });
       // Clear their programme from this device. Only workouts still waiting to send are kept.
       try {
         Object.keys(localStorage).filter(key => key.startsWith("reframe-workout-")).forEach(key => {
