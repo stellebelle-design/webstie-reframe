@@ -23,6 +23,7 @@ const food = {
   broccoli: '<path d="M18 28c-7 3-13-3-10-9-3-6 4-11 9-9 3-6 13-6 15 0 6-2 12 4 9 9 3 6-4 12-10 9"/><path d="M18 28c3 5 3 10 2 15h9c-1-5 0-10 2-15M18 28c2 2 4 2 6 0 2 2 5 2 7 0M16 18c2-2 5-1 6 1M29 16c2-1 5 0 5 2"/>',
   pasta: '<path d="M6 12c4 1 11 6 15 9 2-1 4-1 6 0 4-3 11-8 15-9-1 3-1 5 1 7-2 2-2 4-1 6s-1 4 0 7c-4-1-11-4-15-7-2 1-4 1-6 0-4 3-11 6-15 7 1-3-1-5 0-7s1-4-1-6c2-2 2-4 1-7z"/><path d="M21 21c-1 1-1 3 0 4M27 21c1 1 1 3 0 4M24 21v4"/>',
   meatballs: '<circle cx="14" cy="32" r="10"/><circle cx="34" cy="32" r="10"/><path d="M15 22c0-6 4-10 9-10s9 4 9 10"/><path d="M11 29l2 1M16 34l1-2M31 30l2-1M36 35l1-2M22 17l2 1M27 20l1-1"/>',
+  halloumi: '<path d="M8 13q16-5 32 0 3 11 0 22-16 5-32 0-3-11 0-22z"/><path d="M15 16l-4 13M23 14l-6 21M31 14l-6 21M37 17l-5 17"/>',
   fish: '<path d="M5 24c7-12 21-13 29-3l9-7c-2 6-2 14 0 20l-9-7c-8 10-22 9-29-3z"/><circle cx="13" cy="22" r=".8"/><path d="M19 16c3 5 3 11 0 16M26 21c1 2 1 4 0 6"/>',
   avocado: '<path d="M24 5c5 0 7 5 9 11s7 9 7 16c0 7-7 11-16 11S8 39 8 32c0-7 5-10 7-16s4-11 9-11z"/><circle cx="24" cy="29" r="6"/>',
   tin: '<ellipse cx="24" cy="15" rx="17" ry="7"/><path d="M7 15v26M41 15v26"/><ellipse cx="24" cy="15" rx="5" ry="2"/><path d="M15 30c4-4 9-4 13 0l4-3v6l-4-3c-4 4-9 4-13 0z"/>',
@@ -57,7 +58,7 @@ const at = (name, x, y, k, turn = 0) => `<g transform="translate(${x} ${y}) rota
 const wrap = inside => `<svg class="drawing" viewBox="0 0 96 96" fill="none" stroke="#17160F" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inside}</svg>`;
 let made = 0;
 function draw({ dish = "bowl", in: [a, b], extra = "" }) {
-  if (dish === "skillet") return wrap(skillet + at(a, 30, 45, .46) + at(a, 51, 50, .42, 70) + at(b, 45, 36, .24, 20) + at(b, 22, 54, .2, -40));
+  if (dish === "skillet") return wrap(skillet + (a === "egg" ? at(a, 30, 45, .46) + at(a, 51, 50, .42, 70) : at(a, 31, 43, .5, -12) + at(a, 50, 53, .46, 14)) + (b === "leaf" ? at(b, 45, 36, .24, 20) + at(b, 22, 54, .2, -40) : at(b, 52, 38, .28, 15) + at(b, 28, 57, .26, -25)));
   if (dish === "top") return wrap(top + (/toast$/.test(a) ? at(a, 48, 48, 1.12, -10) : a === "ricecake" ? at(a, 35, 38, .72, -12) + at(a, 61, 58, .72, 40) : at(a, 33, 37, .64, -12) + at(a, 62, 42, .64, 20) + at(b, 46, 67, .5)));
   const id = "rim" + ++made;
   return wrap(`<defs><clipPath id="${id}"><path d="M0 0h96v${dish === "jar" ? 45 : 52}H0z"/></clipPath></defs><g clip-path="url(#${id})">${extra === sticks ? at(a, 26, 38, .8, -10) + at(b, 51, 39, .66, 8) : dish === "jar" ? at(a, 40, 30, .7, -10) + at(b, 61, 32, .6, 10) : dish === "tray" || a === "meatballs" ? at(a, 28, 38, .76, -8) + at(b, 67, 38, .72, 8) : at(a, 32, 37, .84, -10) + at(b, 59, 38, .76, 10)}</g>${extra}${dishes[dish]}`);
@@ -67,10 +68,11 @@ const steam = '<path d="M41 14c-3-3 3-5 0-9M49 15c-3-3 3-5 0-9"/>';
 // The first line that fits is used, so the more particular ones come first.
 const dishFor = [
   [/eggs? on toast/, "top"],
-  [/rice ?cakes?|crackers?|\bbark\b|stuffed/, "top"], [/boiled eggs?|\bapple/, "plate"], [/edamame|hummus/, "bowl"], [/shakshuka|frittata|omelette|skillet/, "skillet"], [/marry me|curry|stew|chilli con|soup|ramen|dhal|dal\b|casserole/, "pot"], [/poke|salad|fajita|burrito/, "wide"], [/overnight|chia|jar/, "jar"],
+  [/rice ?cakes?|crackers?|\bbark\b|stuffed/, "top"], [/boiled eggs?|\bapple/, "plate"], [/edamame|hummus/, "bowl"], [/shakshuka|frittata|omelette|skillet|halloumi fajita/, "skillet"], [/marry me|curry|stew|chilli con|soup|ramen|dhal|dal\b|casserole/, "pot"], [/poke|salad|couscous|fajita|burrito/, "wide"], [/overnight|chia|jar/, "jar"],
   [/yogh?urt|porridge|oats|breakfast|granola|smoothie/, "small"], [/rice|noodle|stir/, "rice"], [/bake|roast|tray|lasagne|traybake/, "tray"], [/toast|sandwich|wrap|pancake|taco|bagel/, "plate"],
 ];
 const foodFor = [
+  ["halloumi", /halloumi/],
   ["meatballs", /marry me|meatball/], ["sausage", /sausage/], ["broccoli", /^(?!.*pasta).*broccoli/], ["pasta", /pasta|spaghetti|penne|lasagne/],
   ["poachedtoast", /poached eggs? on toast/], ["scrambledtoast", /scrambled eggs? on toast/], ["friedtoast", /fried eggs? on toast/], ["scoop", /protein (powder|porridge)/],
   ["ricecake", /rice ?cakes?/], ["cracker", /crackers/], ["bark", /\bbark\b/], ["stuffed", /stuffed.*pepper/], ["pod", /edamame/], ["boiled", /boiled eggs?/], ["burger", /burger/], ["egg", /\beggs?\b|shakshuka/], ["tin", /tuna/], ["fish", /salmon|cod\b|fish(?! sauce)|mackerel|sardine|prawn/], ["pepper", /fajita|bell pepper|red pepper|\bpeppers\b/], ["chicken", /chicken(?! sausage)|turkey/],
@@ -82,7 +84,7 @@ window.reframeDrawing = recipe => {
   const inside = [...new Set([...foodFor.filter(f => f[1].test(title)), ...foodFor.filter(f => f[1].test(rest))].map(f => f[0]))].filter((name, i, all) => name !== "egg" || !all.includes("boiled"));
   for (const spare of ["leaf", "tomato"]) if (inside.length < 2 && !inside.includes(spare)) inside.push(spare);
   const dish = (dishFor.find(d => d[0].test(title)) || [0, "bowl"])[1];
-  if (dish === "skillet") return draw({ dish, in: [inside.includes("egg") ? "egg" : inside[0], "leaf"] });
+  if (dish === "skillet") return draw({ dish, in: inside.includes("egg") ? ["egg", "leaf"] : inside });
   return draw({ dish, in: inside, extra: { pot: /marry me/.test(title) ? hearts : steam, tray: steam, small: spoon, rice: sticks, wide: /poke/.test(title) ? sticks : "" }[dish === "small" && /porridge/.test(title) ? "pot" : dish] || "" });
 };
 })();
