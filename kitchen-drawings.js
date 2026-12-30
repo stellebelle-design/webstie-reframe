@@ -69,6 +69,7 @@ const hearts = '<path d="M37 15c-7-5-4-10 0-7 4-3 7 2 0 7zM56 11c-5-4-3-8 0-5 3-
 const steam = '<path d="M41 14c-3-3 3-5 0-9M49 15c-3-3 3-5 0-9"/>';
 // The first line that fits is used, so the more particular ones come first.
 const dishFor = [
+  [/tray ?bake/, "tray"],
   [/eggs? on toast/, "top"],
   [/pizza|rice ?cakes?|crackers?|\bbark\b|stuffed/, "top"], [/boiled eggs?|\bapple/, "plate"], [/edamame|hummus/, "bowl"], [/shakshuka|frittata|omelette|skillet|halloumi fajita/, "skillet"], [/marry me|curry|stew|chilli con|soup|dhal|dal\b|casserole/, "pot"], [/poke|salad|couscous|fajita|burrito/, "wide"], [/overnight|chia|jar/, "jar"],
   [/yogh?urt|porridge|oats|breakfast|granola|smoothie/, "small"], [/rice|noodle|ramen|stir|teriyaki/, "rice"], [/bake|roast|tray|lasagne|traybake/, "tray"], [/toast|sandwich|wrap|pancake|taco|bagel/, "plate"],
