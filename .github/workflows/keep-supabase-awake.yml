@@ -1,0 +1,36 @@
+# Supabase pauses free projects after about a week without visits, which would lock
+# clients out. This reads one recipe title a few times a day, so the project stays awake.
+# It uses the public key from supabase-config.js and never sees client information.
+# If it fails, GitHub emails the repository's owner.
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: "17 6,11,16,21 * * *"
+  push:
+    branches: [main]
+    paths: [".github/workflows/keep-supabase-awake.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write # only to switch this schedule back on, as GitHub stops quiet ones after 60 days
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Visit the database
+        run: |
+          url=$(grep -o 'https://[a-z0-9]*\.supabase\.co' supabase-config.js)
+          key=$(grep -o 'sb_publishable_[A-Za-z0-9_-]*' supabase-config.js)
+          for visit in 1 2 3; do
+            curl --fail --silent --show-error --retry 4 --retry-all-errors --max-time 30 \
+              -H "apikey: $key" "$url/rest/v1/recipes?select=title&limit=1" > /dev/null
+            sleep 5
+          done
+          echo "Supabase answered."
+      - name: Keep this schedule switched on
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/keep-supabase-awake.yml/enable"
