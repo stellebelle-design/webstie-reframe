@@ -25,6 +25,7 @@ const food = {
   meatballs: '<circle cx="14" cy="32" r="10"/><circle cx="34" cy="32" r="10"/><path d="M15 22c0-6 4-10 9-10s9 4 9 10"/><path d="M11 29l2 1M16 34l1-2M31 30l2-1M36 35l1-2M22 17l2 1M27 20l1-1"/>',
   halloumi: '<path d="M8 13q16-5 32 0 3 11 0 22-16 5-32 0-3-11 0-22z"/><path d="M15 16l-4 13M23 14l-6 21M31 14l-6 21M37 17l-5 17"/>',
   pittapizza: '<path d="M24 11c12 0 21 5 21 13s-9 13-21 13S3 32 3 24s9-13 21-13z"/><path d="M12 19c4-4 9-3 13-4s11 1 14 5-1 9-6 11-8 1-13 2-11-1-13-5 1-6 5-9z"/><circle cx="17" cy="24" r="3.500"/><circle cx="32" cy="25" r="3.500"/><path d="M22 19c2-2 5-2 6-1-1 2-4 3-6 1zM23 29c1-1 4-1 5 0-2 1-4 1-5 0z"/>',
+  noodles: '<path d="M4 46c-1-14 6-26 19-26s21 12 20 26"/><path d="M10 46c-1-11 4-20 13-20s15 9 14 20"/><path d="M16 46c-1-8 2-14 7-14s9 6 8 14"/><path d="M22 46c0-4 0-7 2-8"/><path d="M8 27c2-9 9-14 17-13s13 5 15 11"/>',
   fish: '<path d="M5 24c7-12 21-13 29-3l9-7c-2 6-2 14 0 20l-9-7c-8 10-22 9-29-3z"/><circle cx="13" cy="22" r=".8"/><path d="M19 16c3 5 3 11 0 16M26 21c1 2 1 4 0 6"/>',
   avocado: '<path d="M24 5c5 0 7 5 9 11s7 9 7 16c0 7-7 11-16 11S8 39 8 32c0-7 5-10 7-16s4-11 9-11z"/><circle cx="24" cy="29" r="6"/>',
   tin: '<ellipse cx="24" cy="15" rx="17" ry="7"/><path d="M7 15v26M41 15v26"/><ellipse cx="24" cy="15" rx="5" ry="2"/><path d="M15 30c4-4 9-4 13 0l4-3v6l-4-3c-4 4-9 4-13 0z"/>',
@@ -69,10 +70,11 @@ const steam = '<path d="M41 14c-3-3 3-5 0-9M49 15c-3-3 3-5 0-9"/>';
 // The first line that fits is used, so the more particular ones come first.
 const dishFor = [
   [/eggs? on toast/, "top"],
-  [/pizza|rice ?cakes?|crackers?|\bbark\b|stuffed/, "top"], [/boiled eggs?|\bapple/, "plate"], [/edamame|hummus/, "bowl"], [/shakshuka|frittata|omelette|skillet|halloumi fajita/, "skillet"], [/marry me|curry|stew|chilli con|soup|ramen|dhal|dal\b|casserole/, "pot"], [/poke|salad|couscous|fajita|burrito/, "wide"], [/overnight|chia|jar/, "jar"],
-  [/yogh?urt|porridge|oats|breakfast|granola|smoothie/, "small"], [/rice|noodle|stir|teriyaki/, "rice"], [/bake|roast|tray|lasagne|traybake/, "tray"], [/toast|sandwich|wrap|pancake|taco|bagel/, "plate"],
+  [/pizza|rice ?cakes?|crackers?|\bbark\b|stuffed/, "top"], [/boiled eggs?|\bapple/, "plate"], [/edamame|hummus/, "bowl"], [/shakshuka|frittata|omelette|skillet|halloumi fajita/, "skillet"], [/marry me|curry|stew|chilli con|soup|dhal|dal\b|casserole/, "pot"], [/poke|salad|couscous|fajita|burrito/, "wide"], [/overnight|chia|jar/, "jar"],
+  [/yogh?urt|porridge|oats|breakfast|granola|smoothie/, "small"], [/rice|noodle|ramen|stir|teriyaki/, "rice"], [/bake|roast|tray|lasagne|traybake/, "tray"], [/toast|sandwich|wrap|pancake|taco|bagel/, "plate"],
 ];
 const foodFor = [
+  ["noodles", /ramen|noodles/],
   ["pittapizza", /pitta pizza/],
   ["halloumi", /halloumi/],
   ["meatballs", /marry me|meatball/], ["sausage", /sausage/], ["broccoli", /^(?!.*pasta).*broccoli/], ["pasta", /pasta|spaghetti|penne|lasagne/],
