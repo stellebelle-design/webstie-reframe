@@ -623,3 +623,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .review figcaption { margin-top: 24px; font-weight: 500; }
 .review small { display: block; margin-top: 4px; font-size: 0.88rem; font-weight: 400; color: var(--ink-soft); }
 #reviews { scroll-margin-top: 60px; }
+
+/* Email sign-up: the button that opens the form */
+.sign-up-invite { max-width: 520px; margin: 0 auto; padding: 48px 24px; text-align: center; }
+.sign-up-invite p { margin-top: 14px; font-size: 0.88rem; color: var(--ink-soft); }
+.sign-up-invite a { text-decoration: underline; }
