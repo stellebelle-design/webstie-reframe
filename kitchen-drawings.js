@@ -70,7 +70,7 @@ const steam = '<path d="M41 14c-3-3 3-5 0-9M49 15c-3-3 3-5 0-9"/>';
 const dishFor = [
   [/eggs? on toast/, "top"],
   [/pizza|rice ?cakes?|crackers?|\bbark\b|stuffed/, "top"], [/boiled eggs?|\bapple/, "plate"], [/edamame|hummus/, "bowl"], [/shakshuka|frittata|omelette|skillet|halloumi fajita/, "skillet"], [/marry me|curry|stew|chilli con|soup|ramen|dhal|dal\b|casserole/, "pot"], [/poke|salad|couscous|fajita|burrito/, "wide"], [/overnight|chia|jar/, "jar"],
-  [/yogh?urt|porridge|oats|breakfast|granola|smoothie/, "small"], [/rice|noodle|stir/, "rice"], [/bake|roast|tray|lasagne|traybake/, "tray"], [/toast|sandwich|wrap|pancake|taco|bagel/, "plate"],
+  [/yogh?urt|porridge|oats|breakfast|granola|smoothie/, "small"], [/rice|noodle|stir|teriyaki/, "rice"], [/bake|roast|tray|lasagne|traybake/, "tray"], [/toast|sandwich|wrap|pancake|taco|bagel/, "plate"],
 ];
 const foodFor = [
   ["pittapizza", /pitta pizza/],
