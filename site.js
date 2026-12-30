@@ -29,7 +29,7 @@
     invite.className = "sign-up-invite";
     invite.innerHTML = '<button type="button" class="btn btn-ghost">Join my email list</button>'
       + '<p>This opens a form from EmailOctopus. It uses Google reCAPTCHA to stop spam, which sets a cookie. '
-      + '<a href="privacy.html">Read more</a></p>';
+      + '<a href="privacy.html">Privacy policy</a></p>';
     // EmailOctopus opens its form when a button with this id is pressed, so the first press
     // loads the form and then presses again.
     const formId = "660862b2-b74a-11f1-b448-7b91a51409b4";
