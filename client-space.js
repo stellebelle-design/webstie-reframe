@@ -95,9 +95,10 @@ ${!me.recipes ? `<div class="box">${failed}</div>` : !me.recipes.length ? '<div 
 <div class="box">${ui.list.length ? ui.list.map((x, i) => `<label class="item"><input type="checkbox" id="it-${i}" data-item="${i}" ${x.done ? "checked" : ""}><span>${esc(x.t)}</span></label>`).join("") : "<p>Your list is empty. Add a recipe to start it.</p>"}
 <label>Add something else<input id="add" maxlength="80" placeholder="Milk" enterkeyhint="done"></label>
 <div class="acts"><button type="button" data-do="add">Add</button>${ui.list.length ? '<button type="button" class="main" data-do="save">Save my list</button><button type="button" class="plain" data-do="empty">Clear it</button>' : ""}</div><p id="saved" class="soft" role="status"></p></div></section>
-<section><h2>bit stuck?</h2><p class="soft">Not many ingredients in, or no idea what to make? These are my guides to help.</p>${guides().length ? guides().map(([key, g]) => `<button type="button" class="doc" data-do="tab" data-v="${esc(key)}"><span class="cover">${ring()}<span>${esc(g.title)}</span></span><span><b>${esc(g.title)}</b><span class="soft">${esc(g.line)}</span><span class="pill">Open</span></span></button>`).join("") : failed}</section></div>`; },
+<section><h2>bit stuck?</h2><p class="soft">Not many ingredients in, or no idea what to make?</p><div class="box sand"><p>I’ve made some guides to help you put something good together.</p><button type="button" class="main" data-do="tab" data-v="stuck" style="margin-top:16px">Have a look</button></div></section></div>`; },
 
-guide: () => `<button type="button" class="plain" data-do="tab" data-v="kitchen">Back to the kitchen</button><div id="guide" style="margin-top:14px"></div>`,
+stuck: () => `<button type="button" class="plain" data-do="tab" data-v="kitchen">Back to the kitchen</button><h1>bit stuck?</h1><p class="soft">Not many ingredients in, or no idea what to make? These are my guides to help.</p><div class="docs">${guides().length ? guides().map(([key, g]) => `<button type="button" class="doc" data-do="tab" data-v="${esc(key)}"><span class="cover">${ring()}<span>${esc(g.title)}</span></span><span><b>${esc(g.title)}</b><span class="soft">${esc(g.line)}</span><span class="pill">Open</span></span></button>`).join("") : failed}</div>`,
+guide: () => `<button type="button" class="plain" data-do="tab" data-v="stuck">Back to all guides</button><div id="guide" style="margin-top:14px"></div>`,
 
 progress: () => { const up = lifts(), energy = me.checkins.filter(c => c.energy).slice(0, 8).reverse();
   return `<h1 style="margin-top:20px">look how far you’ve come</h1>
@@ -131,7 +132,7 @@ function draw() {
   guide?.shadowRoot?.addEventListener("click", e => { const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); guide.shadowRoot.getElementById(a.hash.slice(1))?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } });
   $("#foot").hidden = false;
   $("#foot").innerHTML = `${me.form ? '<a href="onboarding.html">My questionnaire</a>' : ""}${me.sixMonth ? '<a href="end-my-plan.html">End my plan</a>' : ""}<a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>${preview ? "" : '<button type="button" class="plain" data-do="out">Sign out</button>'}`;
-  const tab = { guide: "kitchen", checkin: "progress" }[v] || v;
+  const tab = { guide: "kitchen", stuck: "kitchen", checkin: "progress" }[v] || v;
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   // Put back anything half written, so a redraw never loses it.
   for (const [id, value] of Object.entries(ui.fields)) { const el = id.startsWith("r:") ? document.querySelector(`input[name="${id.slice(2)}"][value="${value}"]`) : document.getElementById(id); if (el) id.startsWith("r:") ? el.checked = true : el.value = value; }
