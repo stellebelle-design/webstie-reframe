@@ -71,6 +71,7 @@ const lifts = () => {
 };
 // Documents: any client_content row whose key starts with "guide-". A new row adds a new attachment.
 const guides = () => Object.entries(me.content || {}).filter(([key]) => key.startsWith("guide-")).sort((a, b) => a[1].order - b[1].order);
+const docCard = ([key, g]) => `<button type="button" class="doc" data-do="tab" data-v="${esc(key)}"><span class="cover">${ring()}<span>${esc(g.short || g.title)}</span></span><span><b>${esc(g.title)}</b><span class="soft">${esc(g.line)}</span><span class="pill">Open</span></span></button>`;
 const chip = (d, t, on) => `<button type="button" data-do="${d}" data-v="${esc(t)}" aria-pressed="${on}">${esc(t)}</button>`;
 
 const views = {
@@ -94,10 +95,15 @@ ${!me.recipes ? `<div class="box">${failed}</div>` : !me.recipes.length ? '<div 
 <div class="box">${ui.list.length ? ui.list.map((x, i) => `<label class="item"><input type="checkbox" id="it-${i}" data-item="${i}" ${x.done ? "checked" : ""}><span>${esc(x.t)}</span></label>`).join("") : "<p>Your list is empty. Add a recipe to start it.</p>"}
 <label>Add something else<input id="add" maxlength="80" placeholder="Milk" enterkeyhint="done"></label>
 <div class="acts"><button type="button" data-do="add">Add</button>${ui.list.length ? '<button type="button" class="main" data-do="save">Save my list</button><button type="button" class="plain" data-do="empty">Clear it</button>' : ""}</div><p id="saved" class="soft" role="status"></p></div></section>
-<section><h2>bit stuck?</h2><p class="soft">Not many ingredients in, or no idea what to make?</p><div class="box sand"><p>I’ve made some guides to help you put something good together.</p><button type="button" class="main" data-do="tab" data-v="stuck" style="margin-top:16px">Have a look</button></div></section></div>`; },
+<section><h2>bit stuck?</h2><p class="soft">Not many ingredients in, or no idea what to make?</p><div class="box sand"><p>I’ve made some guides to help you put something good together.</p><button type="button" class="main" data-do="tab" data-v="guides" style="margin-top:16px">Have a look</button></div></section></div>`; },
 
-stuck: () => `<button type="button" class="plain" data-do="tab" data-v="kitchen">Back to the kitchen</button><h1>bit stuck?</h1><p class="soft">Not many ingredients in, or no idea what to make? These are my guides to help.</p><div class="docs">${guides().length ? guides().map(([key, g]) => `<button type="button" class="doc" data-do="tab" data-v="${esc(key)}"><span class="cover">${ring()}<span>${esc(g.short || g.title)}</span></span><span><b>${esc(g.title)}</b><span class="soft">${esc(g.line)}</span><span class="pill">Open</span></span></button>`).join("") : failed}</div>`,
-guide: () => `<button type="button" class="plain" data-do="tab" data-v="stuck">Back to all guides</button><div id="guide" style="margin-top:14px"></div>`,
+guides: () => { const start = guides().filter(g => g[1].group === "start"), food = guides().filter(g => g[1].group !== "start"), go = (href, title, small, out) => `<a class="row" href="${href}"${out ? ' target="_blank" rel="noopener"' : ""} style="text-decoration:none"><span><b>${title}</b><span class="soft">${small}</span></span><span class="pill">Open</span></a>`;
+  return `<h1 style="margin-top:20px">important resources and guides</h1><p style="margin-top:10px">Everything you might need, all in one place. If you can’t find something, just ask me.</p>
+${guides().length ? "" : `<div class="box">${failed}</div>`}${start.length ? `<section><h2>getting started</h2><div class="docs">${start.map(docCard).join("")}</div></section>` : ""}
+${food.length ? `<section><h2>food and cooking</h2><div class="docs">${food.map(docCard).join("")}</div></section>` : ""}
+<div class="two"><section><h2>handy links</h2>${go("workout.html", "Your workouts", "Your programme, weights and past workouts")}${go("#checkin", "Your Sunday check-in", "How your week went, and what you’d like help with")}${me.form ? go("onboarding.html", "My questionnaire", "The answers you gave me") : ""}${go(wa, "Message me", "I reply Monday to Friday, always within two working days", true)}</section>
+<section><h2>if something doesn’t feel right</h2><div class="box sand"><p>Stop if you’re in pain, dizzy or unwell, and speak to your GP or call 111. For chest pain or an emergency, call 999.</p><p>Tell me about any new injury, condition, medication or pregnancy before you carry on, so we can check your plan still suits you.</p></div></section></div>`; },
+guide: () => `<button type="button" class="plain" data-do="tab" data-v="guides">Back to all guides</button><div id="guide" style="margin-top:14px"></div>`,
 
 progress: () => { const up = lifts(), energy = me.checkins.filter(c => c.energy).slice(0, 8).reverse();
   return `<h1 style="margin-top:20px">look how far you’ve come</h1>
@@ -113,14 +119,14 @@ checkin: () => { const w = weekly();
   : `<div class="box"><p>${w.done ? "Thank you for this week’s check-in. I’ll read it and write back, and your next one is ready on Sunday." : w.started ? "Your next check-in is ready on Sunday. If something comes up before then, just message me." : "Your check-ins begin once your programme starts."}</p></div>`}${history()}`; },
 
 /* One-off programmes, and clients whose coaching has finished. */
-simple: () => `${hero()}${again()}${me.hadCoaching ? '<section><p>Your coaching has finished, and your programme and past workouts are still here for you. It’s been lovely working with you!</p></section>' : ""}${sessionList()}${sheet()}
+simple: () => `${hero()}${again()}${me.hadCoaching ? '<section><p>Your coaching has finished, and your programme and past workouts are still here for you. It’s been lovely working with you!</p></section>' : ""}${sessionList()}${sheet()}${me.ready ? '<p style="margin-top:14px"><a href="guides/how-to-use-your-programme.pdf" target="_blank" rel="noopener">How to use your programme</a> <span class="soft">is a guide with pictures.</span></p>' : ""}
 <section><h2>need a hand?</h2><p>If something isn’t clear or won’t open, email me at <a href="mailto:${EMAIL}">${EMAIL}</a> and I’ll help.</p></section>${reviews()}${history()}`
 };
 
 /* ---------- drawing ---------- */
 let shown = "";
 function draw() {
-  const h = location.hash.slice(1), doc = h.startsWith("guide-") && me.content?.[h], v = !me.coaching ? "simple" : doc ? "guide" : views[h] && !["simple", "guide"].includes(h) ? h : "today";
+  const h = location.hash.slice(1).replace(/^stuck$/, "guides"), doc = h.startsWith("guide-") && me.content?.[h], v = !me.coaching ? "simple" : doc ? "guide" : views[h] && !["simple", "guide"].includes(h) ? h : "today";
   document.body.classList.toggle("simple", !me.coaching);
   $("nav").hidden = !me.coaching;
   $("#contact").innerHTML = me.coaching ? `<a href="${wa}" target="_blank" rel="noopener">Message Estelle</a>` : `<a href="mailto:${EMAIL}">Email me</a>`;
@@ -131,7 +137,7 @@ function draw() {
   guide?.shadowRoot?.addEventListener("click", e => { const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); guide.shadowRoot.getElementById(a.hash.slice(1))?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } });
   $("#foot").hidden = false;
   $("#foot").innerHTML = `${me.form ? '<a href="onboarding.html">My questionnaire</a>' : ""}${me.sixMonth ? '<a href="end-my-plan.html">End my plan</a>' : ""}<a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>${preview ? '<a href="client-hub.html">Back to your hub</a>' : '<button type="button" class="plain" data-do="out">Sign out</button>'}`;
-  const tab = { guide: "kitchen", stuck: "kitchen", checkin: "progress" }[v] || v;
+  const tab = { guide: "guides", checkin: "progress" }[v] || v;
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   // Put back anything half written, so a redraw never loses it.
   for (const [id, value] of Object.entries(ui.fields)) { const el = id.startsWith("r:") ? document.querySelector(`input[name="${id.slice(2)}"][value="${value}"]`) : document.getElementById(id); if (el) id.startsWith("r:") ? el.checked = true : el.value = value; }
