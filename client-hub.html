@@ -63,6 +63,7 @@
       <section class="admin-panel" id="adminPanel" hidden>
         <section class="admin-place" data-place="today" aria-labelledby="place-today" hidden>
         <div class="admin-place-heading"><div><h2 id="place-today" tabindex="-1">today</h2><p id="adminTodayDate"></p></div><svg class="admin-sparkle" viewBox="0 0 100 100" aria-hidden="true"><path d="M72 17A40 40 0 1 0 89 42M69 24A33 33 0 1 0 82 44"/><path class="star" d="M80 13c1 10 4 13 14 14-10 1-13 4-14 14-1-10-4-13-14-14 10-1 13-4 14-14Z"/></svg></div>
+        <p class="business-note" id="backupNudge" hidden>It’s time for your weekly backup. <a href="#adminBackup" style="text-decoration:underline">Go to the button</a></p>
         <section class="admin-task-centre" id="adminTaskCentre">
           <div class="admin-task-centre-heading"><div><h3>Your jobs</h3></div><button type="button" class="admin-save" id="openAdminTaskEditor">Add my own job</button></div>
           <div class="admin-task-summary" id="adminTaskSummary">Loading your tasks…</div>
@@ -165,6 +166,11 @@
         </section>
         <section class="admin-place" data-place="settings" aria-labelledby="place-settings" hidden>
         <div class="admin-place-heading"><div><h2 id="place-settings" tabindex="-1">settings</h2><p>Things you’ll only need now and then.</p></div></div>
+        <section class="business-part backup-part" id="adminBackup"><h3>back up your hub</h3>
+          <p>Saves a copy of everything in your hub to this computer. Do it once a week when you have clients. Keep the newest four and delete the older ones, so you don’t hold on to anyone’s information for too long.</p>
+          <button type="button" class="admin-save" id="downloadBackup">Download a backup</button>
+          <p class="business-small" id="backupLast"></p><p class="admin-status" id="backupStatus" role="status" aria-live="polite"></p>
+        </section>
         <details class="admin-coaching-calendar admin-calendar-collapsible" id="adminCoachingCalendar"><summary class="admin-calendar-summary"><span><span class="eyebrow">DATES THAT MATTER</span><strong>Coaching calendar</strong><small>Programme starts, four-week milestones and estimated coaching end dates.</small></span><span class="admin-calendar-chevron" aria-hidden="true">⌄</span></summary><div class="admin-calendar-content"><div class="admin-calendar-refresh-row"><button type="button" class="admin-row-button" id="refreshCoachingCalendar">Refresh calendar</button></div><div class="admin-calendar-toolbar"><div class="admin-calendar-month-controls"><button type="button" id="calendarPrevious">‹</button><strong id="calendarMonthLabel"></strong><button type="button" id="calendarNext">›</button><button type="button" id="calendarToday">Today</button></div><label>Show <select id="calendarEventFilter"><option value="all">All coaching dates</option><option value="start">Programme starts</option><option value="review">Four-week milestones</option><option value="end">Programme ends</option></select></label></div><p id="coachingCalendarMessage" class="admin-status">Loading coaching dates…</p><div class="admin-calendar-weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="admin-calendar-grid" id="coachingCalendarGrid"></div><div class="admin-calendar-agenda"><div><h4 id="calendarAgendaTitle">Upcoming coaching dates</h4><p>Select a date to see its coaching milestones.</p></div><div id="coachingCalendarAgenda"></div></div><div class="admin-calendar-legend"><span>Programme start · Four-week milestone · Estimated programme end</span></div></div></details>
         <div class="admin-list-wrap client-retention-admin-wrap" id="adminDataRetention">
           <div class="admin-submissions-heading"><div><h3>Coaching end dates &amp; data retention</h3><p class="section-intro">When a client's coaching has actually ended, record the date here. Their coaching information is then due for secure deletion six months later. Payment and accounting records are kept separately.</p></div><button type="button" class="admin-row-button" id="refreshClientRetentionAdmin">Refresh clients</button></div>
@@ -195,7 +201,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="admin-workouts.js?v=20261230-1"></script>
-  <script src="client-hub.js?v=20261230-space-1"></script>
+  <script src="client-hub.js?v=20261230-backup-1"></script>
   <script src="client-communications.js?v=20261226-places-1"></script>
   <script src="admin-next-steps.js?v=20261230-call-1"></script>
   <script src="admin-tasks.js?v=20261229-record-2"></script>
@@ -203,6 +209,7 @@
   <script src="admin-overview.js?v=20261226-places-1"></script>
   <script src="admin-applications.js?v=20261230-guides-1"></script>
   <script src="admin-business.js?v=20261226-places-2"></script>
+  <script src="admin-backup.js?v=20261230-1"></script>
   <script src="admin-sidebar.js?v=20261230-space-1"></script>
   <script src="admin-notes.js?v=20261230-1"></script>
   <script src="admin-client-directory.js?v=20261230-space-1"></script><script src="admin-coaching-calendar.js?v=20261226-places-1"></script>

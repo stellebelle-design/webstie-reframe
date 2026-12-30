@@ -72,6 +72,7 @@
     if (window.loadAdminClientDirectory) await window.loadAdminClientDirectory();
     if (window.loadAdminCoachingCalendar) await window.loadAdminCoachingCalendar();
     if (window.loadAdminBusiness) await window.loadAdminBusiness();
+    window.loadAdminBackup?.();
     return true;
   }
 
