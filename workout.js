@@ -11,7 +11,7 @@ const kgText = k => k == null ? "no weight" : k + " kg";
 const first = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const previewId = new URLSearchParams(location.search).get("preview");
 const config = window.REFRAME_SUPABASE_CONFIG;
-let db = null, userId = "", problem = "";
+let db = null, userId = "", problem = "", checkedAt = 0, checking = false;
 /* What is kept on the phone, so a workout survives poor signal or closing the page:
    info (the programme), workouts (saved ones), waiting (finished, not sent yet), now (in progress). */
 let st = { info: null, workouts: [], waiting: [], now: null, restEnd: 0, look: "" };
@@ -208,6 +208,7 @@ async function loadWorkouts() {
   st.workouts = data.reverse();
 }
 const signIn = () => { try { sessionStorage.setItem("reframe-after-sign-in", "workout.html"); } catch { /* They can come back from the client space. */ } location.replace("client-hub.html"); };
+let ready = false;
 async function boot() {
   try { db = window.supabase.createClient(config.url, config.publishableKey); } catch { /* No signal: handled below. */ }
   let session = null;
@@ -222,9 +223,27 @@ async function boot() {
   const [programme, workouts] = await Promise.allSettled([loadProgramme(), loadWorkouts()]);
   if (programme.status === "rejected") { console.error("Could not load the programme:", programme.reason); problem = "I couldn’t open your programme just now. Please try again in a few minutes, or open it from your client space."; }
   if (workouts.status === "rejected") console.error("Could not load past workouts:", workouts.reason);
+  checkedAt = programme.status === "rejected" ? 0 : Date.now();
+  ready = true;
   // Don't redraw while someone is typing.
   if (!document.activeElement?.matches("input,textarea") && !$("#sheet").open) render(); else keep();
 }
+// Coming back to a page that was left open picks up any change to the programme. A workout in progress is left alone.
+async function back() {
+  if (!ready || checking || st.now || $("#sheet").open || document.visibilityState !== "visible" || Date.now() - checkedAt < 60000) return;
+  checking = true;
+  const before = st.info;
+  try {
+    await send();
+    await Promise.all([loadProgramme(), loadWorkouts()]);
+    checkedAt = Date.now();
+    // They tapped something while it was loading, so leave what they're looking at. The next visit checks again.
+    if (st.now || $("#sheet").open) { st.info = before; checkedAt = 0; keep(); } else render();
+  } catch (error) { st.info = before; console.error("Could not check for changes:", error?.message || error); }
+  checking = false;
+}
+document.addEventListener("visibilitychange", back);
+addEventListener("pageshow", ev => { if (ev.persisted) back(); });
 document.addEventListener("click", ev => { const b = ev.target.closest("[data-do]"); if (b) act[b.dataset.do](b); else if (ev.target === $("#sheet")) shut(); });
 document.addEventListener("input", ev => { const t = ev.target; if (!st.now) return; if (t.id === "note") { st.now.note = t.value; keep(); } else if (t.dataset.f) { st.now.items[t.dataset.x].sets[t.dataset.i][t.dataset.f] = number(t.value, t.dataset.f === "reps"); keep(); } });
 document.addEventListener("focusin", ev => { if (ev.target.dataset?.f) ev.target.select(); });
