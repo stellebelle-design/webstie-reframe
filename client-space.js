@@ -127,6 +127,8 @@ function draw() {
   $("#app").innerHTML = views[v]();
   // The guide has its own styles, so it's kept separate from the rest of the page. Only Estelle can change what's in it.
   const guide = $("#guide"); if (guide && doc) guide.attachShadow({ mode: "open" }).innerHTML = `<style>${doc.css}</style>${doc.html}`;
+  // Links inside a guide jump to its own pages, not to another part of the client space.
+  guide?.shadowRoot?.addEventListener("click", e => { const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); guide.shadowRoot.getElementById(a.hash.slice(1))?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } });
   $("#foot").hidden = false;
   $("#foot").innerHTML = `${me.form ? '<a href="onboarding.html">My questionnaire</a>' : ""}${me.sixMonth ? '<a href="end-my-plan.html">End my plan</a>' : ""}<a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>${preview ? "" : '<button type="button" class="plain" data-do="out">Sign out</button>'}`;
   const tab = { guide: "kitchen", checkin: "progress" }[v] || v;
