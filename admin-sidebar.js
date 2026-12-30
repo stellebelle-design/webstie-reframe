@@ -8,7 +8,6 @@
 
  function show(name){
   if(!isAdmin())return;
-  window.showClientHubSection?.("adminPanel");
   places.forEach(place=>place.hidden=place.dataset.place!==name);
   links.forEach(link=>link.dataset.placeLink===name?link.setAttribute("aria-current","page"):link.removeAttribute("aria-current"));
  }
@@ -31,8 +30,6 @@
  panel.addEventListener("click",event=>{
   const link=event.target.closest('a[href^="#admin"]');
   if(link){event.preventDefault();window.showAdminSection(link.getAttribute("href").slice(1));return;}
-  const view=event.target.closest("[data-client-view]");
-  if(view)window.showClientHubSection?.(view.dataset.clientView);
  });
  window.setAdminCount=(name,count)=>{
   const badge=nav.querySelector('[data-count="'+name+'"]');

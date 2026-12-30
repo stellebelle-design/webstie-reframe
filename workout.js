@@ -37,12 +37,12 @@ const arcs = '<svg viewBox="0 0 230 230" fill="none" stroke="#A98B57" stroke-wid
 const top = right => `<div class="top"><span>reframe life coaching</span><span>${right}</span></div>`;
 const lines = list => list.map(x => `<p>${esc(x)}</p>`).join("");
 const count = (n, word) => n + " " + word + (n === 1 ? "" : "s");
-const foot = () => `<p class="note"><a href="client-hub.html" style="color:inherit">Back to your client space</a></p>`;
+const foot = () => `<p class="note"><a href="client-space.html" style="color:inherit">Back to your client space</a></p>`;
 
 const views = {
   today() {
     const p = st.info?.programme, list = sessions();
-    if (!list.length) return top("Today") + `<h1>your programme</h1><section class="gap"><p>${esc(problem || "Your programme isn’t here just yet. I’ll let you know as soon as it’s ready.")}</p><a class="btn main" href="client-hub.html">Go to your client space</a></section>`;
+    if (!list.length) return top("Today") + `<h1>your programme</h1><section class="gap"><p>${esc(problem || "Your programme isn’t here just yet. I’ll let you know as soon as it’s ready.")}</p><a class="btn main" href="client-space.html">Go to your client space</a></section>`;
     const s = st.now ? st.now.session : nextUp(), monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
     const done = all(), week = done.filter(w => new Date(w.finished_at) >= monday).length;
     return top(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })) +

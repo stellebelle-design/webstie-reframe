@@ -752,3 +752,6 @@
 .admin-workout p{margin:0 0 8px;font-size:.85rem}.admin-workouts .admin-actions{margin-top:14px}
 .admin-workout-note{padding:10px 12px;background:var(--cream);border-radius:10px}
 .client-programme-access .dashboard-link{margin-right:20px}
+.admin-tags{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 20px}.admin-tags legend{padding:0;margin-bottom:6px;font-size:1rem}.admin-form-grid .admin-tags label{flex-direction:row;align-items:center;gap:8px;min-height:44px;text-transform:none;letter-spacing:0}.admin-form-grid .admin-tags input{width:20px;height:20px;margin:0}
+.admin-tags input,.admin-publish input{accent-color:#7A6233}
+.client-note-box{margin:18px 0 20px;display:grid;gap:10px;justify-items:start}.client-note-box label{width:100%}.client-note-box textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--white);font:inherit;color:var(--ink)}.client-note-box ul{margin:6px 0 0;padding-left:20px}
