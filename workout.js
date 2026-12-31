@@ -86,6 +86,7 @@ function card(e, x) {
     <p class="last">${l ? `Last time: ${kgText(l.sets[0].kg)}${l.sets[0].reps ? " for " + l.sets[0].reps + " reps" : ""}, ${day(l.at)}` : "First time! Start light and find a weight that suits you."}</p>
     <div class="set hd" aria-hidden="true"><span>Set</span><span>Weight (kg)</span><span>Reps</span><span>Done</span></div>${rows}
     <div class="acts">${e.how ? `<button type="button" data-do="how" data-x="${x}" aria-expanded="${st.now.how === x}">How to do it</button>` : ""}<button type="button" data-do="swap" data-x="${x}">Need a swap?</button></div>
+    ${window.reframeWorking?.(it.as) ? `<button type="button" class="plain working" data-do="working" data-x="${x}">What’s this working?</button>` : ""}
     ${st.now.how === x ? `<p class="how">${swapped ? `These notes are for ${esc(e.name)}. ` : ""}${esc(e.how)}</p>` : ""}</div>` : ""}</article>`;
 }
 
@@ -116,6 +117,7 @@ const act = {
   begin(b) { shut(); st.now = null; st.restEnd = 0; act.start(b); },
   open(b) { const x = +b.dataset.x; st.now.open = st.now.open === x ? -1 : x; render(); focusBack(b); },
   how(b) { const x = +b.dataset.x; st.now.how = st.now.how === x ? -1 : x; render(); focusBack(b); },
+  working(b) { const as = st.now.items[b.dataset.x].as, w = window.reframeWorking(as); sheet(`<h2>${esc(as)}</h2><p>${esc(w.text)}</p><div class="body">${w.drawing()}</div><button type="button" class="main" data-do="close">Back to my workout</button>`); },
   less(b) { step(b, -STEP); }, more(b) { step(b, STEP); },
   tick(b) {
     const x = +b.dataset.x, i = +b.dataset.i, it = st.now.items[x], s = it.sets[i], rest = st.now.session.exercises[x].rest_seconds;
