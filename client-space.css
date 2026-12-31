@@ -66,3 +66,12 @@ details{border-bottom:1px solid var(--sand)}summary{display:grid;grid-template-c
 .doc{display:grid;grid-template-columns:132px minmax(0,1fr);gap:18px;align-items:center;width:100%;text-align:left;margin-top:14px;padding:12px;background:var(--paper);border-color:var(--stone);border-radius:18px}.doc:hover{border-color:var(--gold)}.doc b{display:block;font:400 26px/1.1 var(--serif);margin-bottom:4px}.doc .soft{display:block}.doc .pill{display:block;margin-top:8px;text-decoration:underline;text-underline-offset:4px}
 .cover{position:relative;display:grid;place-items:center;aspect-ratio:1.25;background:var(--sand);border-radius:10px;overflow:hidden}.cover svg{position:absolute;width:92%;height:92%}.cover span{position:relative;font:300 17px/1.05 var(--serif);text-transform:lowercase;text-align:center;width:min-content;max-width:56%}
 @media(min-width:820px){.docs{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}}
+
+/* The guides menu: three lines that open a panel from the side. */
+.gbar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--canvas);margin-inline:-20px;padding:6px 20px}
+.lines{display:inline-flex;align-items:center;gap:12px;border:0;padding:9px 0}.lines i{width:22px;height:13px;border-block:1px solid var(--ink);position:relative;flex:none}.lines i:after{content:'';position:absolute;inset:5px 0 auto;border-top:1px solid var(--ink)}
+.part section:first-child{margin-top:16px}.part section>h2{font-size:clamp(40px,8vw,56px)}.gbar+#guide{margin-top:6px}
+dialog.side{margin:0;width:min(330px,86vw);height:100dvh;max-height:none;border-radius:0 22px 22px 0;padding:calc(20px + env(safe-area-inset-top,0px)) 24px 24px}
+.side .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.side .row{min-height:58px}.side .row[aria-current] b{text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:7px}
+@media(min-width:820px){.gbar{top:57px;margin-inline:0;padding-inline:0}}
+@media(prefers-reduced-motion:no-preference){dialog.side[open]{animation:side .22s ease-out}@keyframes side{from{transform:translateX(-100%)}}}
