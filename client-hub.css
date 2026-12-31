@@ -755,3 +755,25 @@
 .admin-tags{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 20px}.admin-tags legend{padding:0;margin-bottom:6px;font-size:1rem}.admin-form-grid .admin-tags label{flex-direction:row;align-items:center;gap:8px;min-height:44px;text-transform:none;letter-spacing:0}.admin-form-grid .admin-tags input{width:20px;height:20px;margin:0}
 .admin-tags input,.admin-publish input{accent-color:#7A6233}
 .client-note-box{margin:18px 0 20px;display:grid;gap:10px;justify-items:start}.client-note-box label{width:100%}.client-note-box textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--white);font:inherit;color:var(--ink)}.client-note-box ul{margin:6px 0 0;padding-left:20px}
+
+/* One page for each client (admin-client-page.js) */
+.client-page-back{margin:0 0 18px}
+.client-page .admin-place-heading{margin-bottom:20px}.client-page h2{overflow-wrap:anywhere}.client-page .admin-place-heading .admin-save{display:inline-flex;align-items:center;flex:none}
+.client-page .admin-place-heading .admin-save[hidden]{display:none}
+.client-page-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 28px;margin:0 0 22px;padding:16px 0;border-block:1px solid var(--line)}
+.client-page-facts dt{font-size:.875rem;color:var(--ink-soft)}.client-page-facts dd{margin:3px 0 0;font-weight:500}
+.client-page-remember{margin:0 0 22px;padding:16px 18px;background:var(--sand);border-radius:9px}.client-page-remember strong{font-weight:600}.client-page-remember p{margin:4px 0}.client-page-remember .admin-link{margin-top:6px;min-height:32px;border-color:var(--ink)}
+.client-page-jump{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 30px}
+.client-page-jump button{min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:500 .9375rem var(--sans);text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:5px;cursor:pointer}
+.client-page-part{margin:0 0 44px;scroll-margin-top:20px}.client-page-part h3{margin:0 0 10px;font-size:1.9rem;line-height:1.1;outline:none}
+.client-page-line{margin:0 0 12px;max-width:62ch;color:var(--ink-soft)}
+.client-page-part>textarea,.client-page .client-note-box textarea{display:block;width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--ink);font:400 1rem/1.55 var(--sans);resize:vertical}
+.client-page-part>textarea{margin-bottom:10px}.client-page .client-note-box,.client-page .admin-workouts{margin:0}
+.client-page .onboarding-submission{border-color:var(--cream-deep);border-radius:9px;box-shadow:none}
+.client-page .admin-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}.client-page .admin-actions [hidden]{display:none}
+.client-page .admin-row-button{display:inline-flex;align-items:center}
+.client-page .submission-answer strong,.client-page .submission-answer span{overflow-wrap:anywhere}
+.admin-everyone{margin-top:10px}.admin-everyone>summary{width:max-content;max-width:100%;min-height:44px;display:flex;align-items:center;cursor:pointer;list-style:none;text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:5px}.admin-everyone>summary::-webkit-details-marker{display:none}.admin-everyone[open]>summary{margin-bottom:12px}
+@media(max-width:600px){.client-page .admin-place-heading{flex-direction:column;align-items:flex-start;gap:14px}.client-page .submission-answer{grid-template-columns:1fr;gap:4px}}
+.client-page .programme-readiness-wrap .onboarding-submission>summary small{font-size:.875rem;color:var(--ink-soft)}.client-page .programme-status-badge[data-state]{background:var(--sand);color:var(--ink);font-size:.8125rem;letter-spacing:0}
+.client-page .programme-readiness-wrap .admin-actions a{display:none} /* The button beside it opens the same spreadsheet. */
