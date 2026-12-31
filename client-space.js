@@ -72,6 +72,9 @@ const lifts = () => {
 // Documents: any client_content row whose key starts with "guide-". A new row adds a new attachment.
 const guides = () => Object.entries(me.content || {}).filter(([key]) => key.startsWith("guide-")).sort((a, b) => a[1].order - b[1].order);
 const docCard = ([key, g]) => `<button type="button" class="doc" data-do="tab" data-v="${esc(key)}"><span class="cover">${ring()}<span>${esc(g.short || g.title)}</span></span><span><b>${esc(g.title)}</b><span class="soft">${esc(g.line)}</span><span class="pill">Open</span></span></button>`;
+// A guide's "group" says which page it belongs to, and "helps" lists the mindset buttons it goes with.
+const mindGuides = () => guides().filter(([, g]) => g.group === "mind");
+const helpFor = id => { const list = guides().filter(([, g]) => g.helps?.includes(id)); return list.length ? `<h3>Here’s something that might help</h3>${list.map(([key, g]) => `<button type="button" class="row" data-do="tab" data-v="${esc(key)}"><span><b>${esc(g.title)}</b><span class="soft">${esc(g.line)}</span></span><span class="pill">Open</span></button>`).join("")}` : ""; };
 const chip = (d, t, on) => `<button type="button" data-do="${d}" data-v="${esc(t)}" aria-pressed="${on}">${esc(t)}</button>`;
 
 const views = {
@@ -84,6 +87,7 @@ train: () => `${hero()}${sessionList()}${sheet()}
 
 mindset: () => `<div class="hero dark">${ring()}<p>For the part of training that isn’t training</p><h1>the reframe</h1><p>Real moments, a different way to look at them, and one small thing to do next.</p></div>
 <section><h2>what’s on your mind?</h2><p class="soft">Tap the one that sounds like you.</p>${moments().length ? says(moments()) : failed}</section>
+${mindGuides().length ? `<section><h2>bit stuck?</h2><p class="soft">I’ve made some short guides on the psychology behind it all, without the jargon.</p><div class="docs">${mindGuides().map(docCard).join("")}</div></section>` : ""}
 <section>${note()}<p class="soft" style="margin-top:22px">I’m a coach and a psychology student, not a therapist. If things feel heavier than a hard week, please speak to your GP or someone you trust.</p></section>`,
 
 kitchen: () => {
@@ -98,10 +102,11 @@ ${!me.recipes ? `<div class="box">${failed}</div>` : !me.recipes.length ? '<div 
 <div class="acts"><button type="button" data-do="add">Add</button>${ui.list.length ? '<button type="button" class="main" data-do="save">Save my list</button><button type="button" class="plain" data-do="empty">Clear it</button>' : ""}</div><p id="saved" class="soft" role="status"></p></div></section>
 <section><h2>bit stuck?</h2><p class="soft">Not many ingredients in, or no idea what to make?</p><div class="box sand"><p>I’ve made some guides to help you put something good together.</p><button type="button" class="main" data-do="tab" data-v="guides" style="margin-top:16px">Have a look</button></div></section></div>`; },
 
-guides: () => { const start = guides().filter(g => g[1].group === "start"), food = guides().filter(g => g[1].group !== "start"), go = (href, title, small, out) => `<a class="row" href="${href}"${out ? ' target="_blank" rel="noopener"' : ""} style="text-decoration:none"><span><b>${title}</b><span class="soft">${small}</span></span><span class="pill">Open</span></a>`;
+guides: () => { const start = guides().filter(g => g[1].group === "start"), food = guides().filter(g => !["start", "mind"].includes(g[1].group)), go = (href, title, small, out) => `<a class="row" href="${href}"${out ? ' target="_blank" rel="noopener"' : ""} style="text-decoration:none"><span><b>${title}</b><span class="soft">${small}</span></span><span class="pill">Open</span></a>`;
   return `<h1 style="margin-top:20px">important resources and guides</h1><p style="margin-top:10px">Everything you might need, all in one place. If you can’t find something, just ask me.</p>
 ${guides().length ? "" : `<div class="box">${failed}</div>`}${start.length ? `<section><h2>getting started</h2><div class="docs">${start.map(docCard).join("")}</div></section>` : ""}
 ${food.length ? `<section><h2>food and cooking</h2><div class="docs">${food.map(docCard).join("")}</div></section>` : ""}
+${mindGuides().length ? `<section><h2>mind and motivation</h2><div class="docs">${mindGuides().map(docCard).join("")}</div></section>` : ""}
 <div class="two"><section><h2>handy links</h2>${go("workout.html", "Your workouts", "Your programme, weights and past workouts")}${go("#checkin", "Your Sunday check-in", "How your week went, and what you’d like help with")}${me.form ? go("onboarding.html", "My questionnaire", "The answers you gave me") : ""}${go(wa, "Message me", "I reply Monday to Friday, always within two working days", true)}</section>
 <section><h2>if something doesn’t feel right</h2><div class="box sand"><p>Stop if you’re in pain, dizzy or unwell, and speak to your GP or call 111. For chest pain or an emergency, call 999.</p><p>Tell me about any new injury, condition, medication or pregnancy before you carry on, so we can check your plan still suits you.</p></div></section></div>`; },
 guide: () => `<button type="button" class="plain" data-do="tab" data-v="guides">Back to all guides</button><div id="guide" style="margin-top:14px"></div>`,
@@ -167,7 +172,7 @@ save: async () => {
   $("#saved").textContent = m;
 },
 moment: v => { const m = moments().find(x => x.id === v), go = m.go && (m.go[0] === "message" ? `<a class="btn main" href="${wa}" target="_blank" rel="noopener">${esc(m.go[1])}</a>` : `<button type="button" class="main" data-do="tab" data-v="${esc(m.go[0])}">${esc(m.go[1])}</button>`);
-  pop(`<p class="thought"><s>${esc(m.thought)}</s></p><p class="re">${esc(m.reframe)}</p><p>${esc(m.text)}</p><div class="box sand"><h3 style="margin-top:0">Try this now</h3><p>${esc(m.now)}</p></div>${m.more ? `<p class="soft" style="margin-top:14px">${esc(m.more)}</p>` : ""}<div class="acts">${go || ""}${shut}</div>`); },
+  pop(`<p class="thought"><s>${esc(m.thought)}</s></p><p class="re">${esc(m.reframe)}</p><p>${esc(m.text)}</p><div class="box sand"><h3 style="margin-top:0">Try this now</h3><p>${esc(m.now)}</p></div>${m.more ? `<p class="soft" style="margin-top:14px">${esc(m.more)}</p>` : ""}${helpFor(v)}<div class="acts">${go || ""}${shut}</div>`); },
 recipe: v => { const r = me.recipes.find(x => String(x.id) === v), facts = [r.calories && r.calories + " kcal", r.protein && r.protein + "g protein", r.carbohydrates && r.carbohydrates + "g carbs", r.fat && r.fat + "g fat"].filter(Boolean).join(", ");
   pop(`${r.photo ? `<img class="photo" src="${esc(r.photo)}" alt="">` : ""}<h2 style="text-transform:none">${esc(r.title)}</h2>${r.description ? `<p style="margin-top:8px">${esc(r.description)}</p>` : ""}<p class="soft" style="margin-top:6px">${time(r)}</p><h3>What you need</h3><ul>${(r.ingredients || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul><h3>How I make it</h3><ol>${(r.instructions || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol><div class="box"><p><b style="font-weight:500">Allergens:</b> ${esc(r.allergens || "I haven’t listed these yet, so please ask me.")}</p>${r.swap ? `<p><b style="font-weight:500">Swap:</b> ${esc(r.swap)}</p>` : ""}</div><p class="soft" style="margin-top:14px">If you have an allergy, always check the packets too.${facts ? ` Roughly, per serving: ${esc(facts)}.` : ""}</p><p id="putted" role="status"></p><div class="acts"><button type="button" class="main" data-do="put" data-v="${esc(r.id)}">Add to my shopping list</button>${shut}</div>`); },
 allwins: () => { ui.allWins = true; redraw(); },
