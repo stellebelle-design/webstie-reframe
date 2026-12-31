@@ -21,6 +21,78 @@
     answer.textContent=Array.isArray(value)?value.join(", "):(value===null||value===undefined||value===""?"—":String(value));
     row.append(heading,answer);return row;
   }
+  // One questionnaire, used in the list here and on each client's own page (admin-client-page.js).
+  function card(item,clientName,ownPage=false){
+    const details=document.createElement("details");details.className="onboarding-submission";details.dataset.onboardingId=item.id;details.dataset.userId=item.user_id;
+    const summary=document.createElement("summary");
+    const info=document.createElement("div");
+    const title=document.createElement("strong");title.textContent=names[item.product_key]||"Client questionnaire";
+    const person=document.createElement("small");person.textContent=(ownPage?"Sent ":(clientName||item.responses?.name||"Client")+" · ")+
+      new Date(item.submitted_at).toLocaleString("en-GB",{dateStyle:"long",timeStyle:"short"});
+    info.append(title,person);
+    const tag=document.createElement("small");tag.textContent="Read answers";
+    summary.append(info,tag);details.append(summary);
+    const body=document.createElement("div");body.className="submission-details";
+    const answers=item.responses&&typeof item.responses==="object"?item.responses:{};
+    Object.entries(answers).forEach(([key,value])=>body.append(answerRow(key,value)));
+    if(!Object.keys(answers).length){const empty=document.createElement("p");empty.textContent="No general responses recorded.";body.append(empty);}
+    const health=document.createElement("section");health.className="submission-health";
+    const healthTitle=document.createElement("h4");healthTitle.textContent="Safety questions";
+    const healthText=document.createElement("p");
+    const answersGiven=item.health_responses&&typeof item.health_responses==="object"?item.health_responses:{};
+    const screening=Array.isArray(answersGiven.screening)?answersGiven.screening:[];
+    const saidYes=screening.filter(x=>x.answer==="Yes");
+    healthText.className="submission-health-result";
+    healthText.textContent=!screening.length?"The safety questions haven’t been answered. Ask for them before you write anything."
+      :saidYes.length?"Answered yes to "+saidYes.length+" of "+screening.length+" safety questions. Talk to them, and make sure they’ve checked with their GP, before you write their plan."
+      :"Answered no to all "+screening.length+" safety questions.";
+    const healthAnswers=document.createElement("div");
+    if(answersGiven.details)healthAnswers.append(answerRow(screening.length?"What they told you":"Health notes",answersGiven.details));
+    if(answersGiven.doctor)healthAnswers.append(answerRow("Told by a health professional it’s fine to exercise",answersGiven.doctor));
+    if(answersGiven.allergies)healthAnswers.append(answerRow("Food allergies or intolerances",answersGiven.allergies));
+    [...saidYes,...screening.filter(x=>x.answer!=="Yes")].forEach(x=>healthAnswers.append(answerRow(x.question,x.answer)));
+    const consent=document.createElement("p");consent.className="submission-meta";
+    consent.textContent=item.health_information_consent
+      ?"Explicit consent recorded"+(item.health_information_consented_at?" · "+new Date(item.health_information_consented_at).toLocaleString():"")
+      :"No health-information consent recorded.";
+    health.append(healthTitle,healthText,healthAnswers,consent);body.append(health);
+    const meta=document.createElement("p");meta.className="submission-meta";
+    meta.textContent="Purchase reference: "+item.purchase_id;
+    body.append(meta);
+    if(ownPage){details.append(body);return details;} // Their own page has a programme section.
+    const programmeActions=document.createElement("div");programmeActions.className="admin-actions";
+    programmeActions.style.cssText="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px";
+    const startProgramme=document.createElement("button");startProgramme.type="button";startProgramme.className="admin-save";
+    startProgramme.textContent="Start building their programme";
+    const programmeStatus=document.createElement("p");programmeStatus.className="admin-status";
+    programmeStatus.setAttribute("role","status");programmeStatus.setAttribute("aria-live","polite");
+    startProgramme.addEventListener("click",async()=>{
+      startProgramme.disabled=true;startProgramme.textContent="Creating client copy…";programmeStatus.textContent="";
+      try{
+        const {data:copyData,error:copyError}=await client.functions.invoke("google-drive-oauth",{body:{action:"create-client-copy",onboarding_id:item.id}});
+        if(copyError){
+          let detail=copyError.message||"The programme copy could not be created.";
+          try{const response=copyError.context;if(response&&typeof response.clone==="function"){const payload=await response.clone().text();if(payload.trim())detail=payload;}}catch(_){}
+          throw new Error(detail);
+        }
+        if(copyData?.error)throw new Error(copyData.error);
+        if(!copyData?.file?.url)throw new Error("Google created the copy but did not return its link.");
+        const link=document.createElement("a");link.href=copyData.file.url;link.target="_blank";link.rel="noopener noreferrer";
+        link.textContent="Open "+copyData.file.name;
+        programmeStatus.textContent=copyData.existing?"A programme copy already exists for this questionnaire: ":"Your client's separate programme copy is ready: ";
+        programmeStatus.append(link);
+        startProgramme.textContent="Open programme copy";
+        startProgramme.onclick=()=>window.open(copyData.file.url,"_blank","noopener");
+      }catch(error){
+        console.error("Could not create client programme copy:",error);
+        programmeStatus.textContent=error.message||"We couldn't create the client programme copy. Please try again.";
+        startProgramme.textContent="Try again";
+      }finally{startProgramme.disabled=false;}
+    });
+    programmeActions.append(startProgramme,programmeStatus);body.append(programmeActions);
+    details.append(body);return details;
+  }
+  window.adminQuestionnaireCard=card;
   async function load(){
     status.textContent="Loading client questionnaires…";list.replaceChildren();
     if(refresh)refresh.disabled=true;
@@ -34,88 +106,13 @@
       if(!data?.length){status.textContent="No client questionnaires have been submitted yet.";return;}
       const clientNames=await window.reframeGetClientNames(data.map(item=>item.user_id));
       status.textContent=data.length+" questionnaire submission"+(data.length===1?"":"s")+" found.";
-      data.forEach(item=>{
-        const details=document.createElement("details");details.className="onboarding-submission";details.dataset.onboardingId=item.id;details.dataset.userId=item.user_id;
-        const summary=document.createElement("summary");
-        const info=document.createElement("div");
-        const title=document.createElement("strong");title.textContent=names[item.product_key]||"Client questionnaire";
-        const person=document.createElement("small");person.textContent=(clientNames.get(item.user_id)||item.responses?.name||"Client")+
-          " · "+new Date(item.submitted_at).toLocaleString();
-        info.append(title,person);
-        const tag=document.createElement("small");tag.textContent="VIEW RESPONSES";
-        summary.append(info,tag);details.append(summary);
-        const body=document.createElement("div");body.className="submission-details";
-        const answers=item.responses&&typeof item.responses==="object"?item.responses:{};
-        Object.entries(answers).forEach(([key,value])=>body.append(answerRow(key,value)));
-        if(!Object.keys(answers).length){const empty=document.createElement("p");empty.textContent="No general responses recorded.";body.append(empty);}
-        const health=document.createElement("section");health.className="submission-health";
-        const healthTitle=document.createElement("h4");healthTitle.textContent="Safety questions";
-        const healthText=document.createElement("p");
-        const answersGiven=item.health_responses&&typeof item.health_responses==="object"?item.health_responses:{};
-        const screening=Array.isArray(answersGiven.screening)?answersGiven.screening:[];
-        const saidYes=screening.filter(x=>x.answer==="Yes");
-        healthText.className="submission-health-result";
-        healthText.textContent=!screening.length?"The safety questions haven’t been answered. Ask for them before you write anything."
-          :saidYes.length?"Answered yes to "+saidYes.length+" of "+screening.length+" safety questions. Talk to them, and make sure they’ve checked with their GP, before you write their plan."
-          :"Answered no to all "+screening.length+" safety questions.";
-        const healthAnswers=document.createElement("div");
-        if(answersGiven.details)healthAnswers.append(answerRow(screening.length?"What they told you":"Health notes",answersGiven.details));
-        if(answersGiven.doctor)healthAnswers.append(answerRow("Told by a health professional it’s fine to exercise",answersGiven.doctor));
-        if(answersGiven.allergies)healthAnswers.append(answerRow("Food allergies or intolerances",answersGiven.allergies));
-        [...saidYes,...screening.filter(x=>x.answer!=="Yes")].forEach(x=>healthAnswers.append(answerRow(x.question,x.answer)));
-        const consent=document.createElement("p");consent.className="submission-meta";
-        consent.textContent=item.health_information_consent
-          ?"Explicit consent recorded"+(item.health_information_consented_at?" · "+new Date(item.health_information_consented_at).toLocaleString():"")
-          :"No health-information consent recorded.";
-        health.append(healthTitle,healthText,healthAnswers,consent);body.append(health);
-        const meta=document.createElement("p");meta.className="submission-meta";
-        meta.textContent="Purchase reference: "+item.purchase_id;
-        body.append(meta);
-        const programmeActions=document.createElement("div");programmeActions.className="admin-actions";
-        programmeActions.style.cssText="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px";
-        const startProgramme=document.createElement("button");startProgramme.type="button";startProgramme.className="admin-save";
-        startProgramme.textContent="Start building their programme";
-        const programmeStatus=document.createElement("p");programmeStatus.className="admin-status";
-        programmeStatus.setAttribute("role","status");programmeStatus.setAttribute("aria-live","polite");
-        startProgramme.addEventListener("click",async()=>{
-          startProgramme.disabled=true;startProgramme.textContent="Creating client copy…";programmeStatus.textContent="";
-          try{
-            const {data:copyData,error:copyError}=await client.functions.invoke("google-drive-oauth",{body:{action:"create-client-copy",onboarding_id:item.id}});
-            if(copyError){
-              let detail=copyError.message||"The programme copy could not be created.";
-              try{const response=copyError.context;if(response&&typeof response.clone==="function"){const payload=await response.clone().text();if(payload.trim())detail=payload;}}catch(_){}
-              throw new Error(detail);
-            }
-            if(copyData?.error)throw new Error(copyData.error);
-            if(!copyData?.file?.url)throw new Error("Google created the copy but did not return its link.");
-            const link=document.createElement("a");link.href=copyData.file.url;link.target="_blank";link.rel="noopener noreferrer";
-            link.textContent="Open "+copyData.file.name;
-            programmeStatus.textContent=copyData.existing?"A programme copy already exists for this questionnaire: ":"Your client's separate programme copy is ready: ";
-            programmeStatus.append(link);
-            startProgramme.textContent="Open programme copy";
-            startProgramme.onclick=()=>window.open(copyData.file.url,"_blank","noopener");
-          }catch(error){
-            console.error("Could not create client programme copy:",error);
-            programmeStatus.textContent=error.message||"We couldn't create the client programme copy. Please try again.";
-            startProgramme.textContent="Try again";
-          }finally{startProgramme.disabled=false;}
-        });
-        programmeActions.append(startProgramme,programmeStatus);body.append(programmeActions);
-        details.append(body);list.append(details);
-      });
+      data.forEach(item=>list.append(card(item,clientNames.get(item.user_id))));
     }catch(error){
       console.error("Could not load client questionnaires:",error);
       status.textContent="We couldn't load the submissions. Please check administrator access and try again.";
     }finally{if(refresh)refresh.disabled=false;}
   }
-  window.openAdminProgrammePreparationForTask=async(sourceKey,userId)=>{
-    window.showAdminSection?.("adminQuestionnaires");
-    await load();
-    const id=String(sourceKey||"").split(":").pop(); // From "programme-preparation:" or "safety-record:".
-    const card=[...list.querySelectorAll("[data-onboarding-id]")].find(node=>node.dataset.onboardingId===id);
-    if(!card)throw new Error("The questionnaire could not be found.");
-    card.open=true;card.scrollIntoView({behavior:"smooth",block:"center"});
-  };
+  window.openAdminProgrammePreparationForTask=(sourceKey,userId)=>window.openAdminClient(userId,"questionnaire");
   refresh?.addEventListener("click",load);
   window.loadAdminOnboarding=load;
 })();
@@ -127,6 +124,57 @@
   const status=document.querySelector("#checkinAdminMessage");
   const refresh=document.querySelector("#refreshCheckins");
   if(!client||!list||!status)return;
+  // One check-in with its reply box, used in the list here and on each client's own page (admin-client-page.js).
+  function card(item,clientName,ownPage=false){
+    const details=document.createElement("details");details.className="onboarding-submission";details.dataset.checkinId=item.id;details.dataset.userId=item.user_id;
+    const summary=document.createElement("summary");
+    const info=document.createElement("div");
+    const title=document.createElement("strong");
+    const date=new Date(item.week_start+"T12:00:00");
+    title.textContent="Week commencing "+date.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+    const person=document.createElement("small");person.textContent=clientName||"Client";
+    info.append(title);if(!ownPage)info.append(person);
+    const tag=document.createElement("small"),showReplied=()=>{tag.textContent=String(item.coach_feedback||"").trim()?"You’ve replied":"Waiting for your reply";};showReplied();
+    summary.append(info,tag);details.append(summary);
+    const body=document.createElement("div");body.className="submission-details";
+    const ratings=document.createElement("p");ratings.className="checkin-history-ratings";
+    ratings.textContent="Energy: "+item.energy+"/5 · Mood: "+item.mood+"/5 · Confidence: "+item.confidence+"/5 · Consistency: "+item.consistency+"/5";
+    body.append(ratings);
+    const addAnswer=(heading,value)=>{
+      const p=document.createElement("p");p.className="checkin-admin-answer";
+      const strong=document.createElement("strong");strong.textContent=heading+": ";
+      p.append(strong,document.createTextNode(value||"Not provided"));body.append(p);
+    };
+    addAnswer("Proud of this week",item.wins);
+    addAnswer("Support requested",item.support_needed);
+    const feedbackLabel=document.createElement("label");feedbackLabel.className="checkin-feedback-label";
+    feedbackLabel.textContent="Your feedback for this client";
+    const feedbackInput=document.createElement("textarea");feedbackInput.rows=4;feedbackInput.maxLength=3000;
+    feedbackInput.value=item.coach_feedback||"";
+    feedbackInput.placeholder="Write supportive, personal feedback and guidance…";
+    const save=document.createElement("button");save.type="button";save.className="admin-save";save.textContent="Save feedback";
+    const feedbackStatus=document.createElement("p");feedbackStatus.className="admin-status";feedbackStatus.setAttribute("role","status");
+    save.addEventListener("click",async()=>{
+      save.disabled=true;save.textContent="Saving…";feedbackStatus.textContent="";
+      try{
+        const {error:updateError}=await client.from("client_checkins")
+          .update({coach_feedback:feedbackInput.value.trim(),feedback_updated_at:new Date().toISOString()})
+          .eq("id",item.id);
+        if(updateError)throw updateError;
+        feedbackStatus.textContent="Feedback saved. Your client can now see it, and the job has left your Today list.";
+        item.coach_feedback=feedbackInput.value.trim();showReplied();
+        window.refreshAdminToday?.();
+        save.textContent="Update feedback";
+      }catch(error){
+        console.error("Could not save coach feedback:",error);
+        feedbackStatus.textContent="We could not save this feedback. Please try again.";
+        save.textContent="Save feedback";
+      }finally{save.disabled=false;}
+    });
+    body.append(feedbackLabel,feedbackInput,save,feedbackStatus);
+    details.append(body);return details;
+  }
+  window.adminCheckinCard=card;
   async function load(){
     status.textContent="Loading weekly check-ins…";list.replaceChildren();
     if(refresh)refresh.disabled=true;
@@ -159,67 +207,13 @@
       }
       status.textContent=data.length+" check-in"+(data.length===1?"":"s")+" found.";
       if(unanswered.length&&window.loadAdminTasks)await window.loadAdminTasks();
-      data.forEach(item=>{
-        const details=document.createElement("details");details.className="onboarding-submission";details.dataset.checkinId=item.id;details.dataset.userId=item.user_id;
-        const summary=document.createElement("summary");
-        const info=document.createElement("div");
-        const title=document.createElement("strong");
-        const date=new Date(item.week_start+"T12:00:00");
-        title.textContent="Week commencing "+date.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
-        const person=document.createElement("small");person.textContent=clientNames.get(item.user_id)||"Client";
-        info.append(title,person);
-        const tag=document.createElement("small");tag.textContent="VIEW CHECK-IN";
-        summary.append(info,tag);details.append(summary);
-        const body=document.createElement("div");body.className="submission-details";
-        const ratings=document.createElement("p");ratings.className="checkin-history-ratings";
-        ratings.textContent="Energy: "+item.energy+"/5 · Mood: "+item.mood+"/5 · Confidence: "+item.confidence+"/5 · Consistency: "+item.consistency+"/5";
-        body.append(ratings);
-        const addAnswer=(heading,value)=>{
-          const p=document.createElement("p");p.className="checkin-admin-answer";
-          const strong=document.createElement("strong");strong.textContent=heading+": ";
-          p.append(strong,document.createTextNode(value||"Not provided"));body.append(p);
-        };
-        addAnswer("Proud of this week",item.wins);
-        addAnswer("Support requested",item.support_needed);
-        const feedbackLabel=document.createElement("label");feedbackLabel.className="checkin-feedback-label";
-        feedbackLabel.textContent="Your feedback for this client";
-        const feedbackInput=document.createElement("textarea");feedbackInput.rows=4;feedbackInput.maxLength=3000;
-        feedbackInput.value=item.coach_feedback||"";
-        feedbackInput.placeholder="Write supportive, personal feedback and guidance…";
-        const save=document.createElement("button");save.type="button";save.className="admin-save";save.textContent="Save feedback";
-        const feedbackStatus=document.createElement("p");feedbackStatus.className="admin-status";feedbackStatus.setAttribute("role","status");
-        save.addEventListener("click",async()=>{
-          save.disabled=true;save.textContent="Saving…";feedbackStatus.textContent="";
-          try{
-            const {error:updateError}=await client.from("client_checkins")
-              .update({coach_feedback:feedbackInput.value.trim(),feedback_updated_at:new Date().toISOString()})
-              .eq("id",item.id);
-            if(updateError)throw updateError;
-            feedbackStatus.textContent="Feedback saved. Your client can now see it, and the job has left your Today list.";
-            window.refreshAdminToday?.();
-            save.textContent="Update feedback";
-          }catch(error){
-            console.error("Could not save coach feedback:",error);
-            feedbackStatus.textContent="We could not save this feedback. Please try again.";
-            save.textContent="Save feedback";
-          }finally{save.disabled=false;}
-        });
-        body.append(feedbackLabel,feedbackInput,save,feedbackStatus);
-        details.append(body);list.append(details);
-      });
+      data.forEach(item=>list.append(card(item,clientNames.get(item.user_id))));
     }catch(error){
       console.error("Could not load weekly check-ins:",error);
       status.textContent="We couldn't load check-ins. Please check the table and administrator permissions.";
     }finally{if(refresh)refresh.disabled=false;}
   }
-  window.openAdminCheckinForTask=async(sourceKey,userId)=>{
-    window.showAdminSection?.("adminWeeklyCheckins");
-    await load();
-    const id=String(sourceKey||"").slice("weekly-checkin-feedback:".length);
-    const card=[...list.querySelectorAll("[data-checkin-id]")].find(node=>node.dataset.checkinId===id);
-    if(!card)throw new Error("The check-in could not be found.");
-    card.open=true;card.scrollIntoView({behavior:"smooth",block:"center"});
-  };
+  window.openAdminCheckinForTask=(sourceKey,userId)=>window.openAdminClient(userId,"checkins",String(sourceKey||"").slice("weekly-checkin-feedback:".length));
   refresh?.addEventListener("click",load);
   window.loadAdminCheckins=load;
 })();

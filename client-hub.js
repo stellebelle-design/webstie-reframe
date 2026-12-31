@@ -505,6 +505,171 @@ window.reframeClientsOnly=async function(rows){
   const refresh=document.querySelector("#refreshProgrammeReadiness");
   if(!client||!list||!status)return;
   const labels={personalised_programme:"Personalised Training Programme",coaching_4_week:"Four-Week Coaching",coaching_8_week:"Eight-Week Coaching",coaching_12_week:"Twelve-Week Coaching",coaching_6_month:"Six-Month Ongoing Coaching"};
+  // One programme: start date, spreadsheet and sharing. On a client's own page (admin-client-page.js) their answers
+  // and workouts have their own sections, so ownPage leaves them out here.
+  async function programmeRow(item,clientName,ownPage=false){
+    const {data:ready,error:readyError}=await client.from("client_programme_readiness")
+      .select("is_ready").eq("purchase_id",item.purchase_id).maybeSingle();
+    if(readyError)throw readyError;
+    const row=document.createElement("details");row.className="onboarding-submission";row.dataset.userId=item.user_id;
+    const summary=document.createElement("summary");
+    const heading=document.createElement("strong");heading.textContent=clientName||item.responses?.name||"Client";
+    const packageName=document.createElement("span");packageName.textContent=labels[item.product_key]||"Reframe Life programme";
+    const submitted=document.createElement("small");submitted.textContent="Questionnaire submitted "+new Date(item.submitted_at).toLocaleDateString("en-GB");
+    const hint=document.createElement("small");hint.className="programme-status-badge";
+    hint.textContent=ready?.is_ready?"READY — SHARED":"AWAITING PROGRAMME";
+    hint.dataset.state=ready?.is_ready?"ready":"pending";
+    if(ownPage){heading.textContent=packageName.textContent;summary.append(heading,submitted,hint);}
+    else summary.append(heading,packageName,submitted,hint);
+    const details=document.createElement("div");details.className="submission-details";
+    const {data:schedule,error:scheduleError}=await client.from("client_programme_schedules").select("programme_start_date").eq("user_id",item.user_id).maybeSingle();
+    if(scheduleError)throw scheduleError;
+    if(item.product_key!=="personalised_programme"){
+      const startWrap=document.createElement("label");startWrap.className="submission-answer";
+      const startTitle=document.createElement("strong");startTitle.textContent="Programme start date";
+      const startInput=document.createElement("input");startInput.type="date";startInput.value=schedule?.programme_start_date||"";
+      const saveStart=document.createElement("button");saveStart.type="button";saveStart.className="admin-save";saveStart.textContent=schedule?.programme_start_date?"Update start date":"Save start date";
+      const startMessage=document.createElement("small");startMessage.setAttribute("role","status");
+      saveStart.addEventListener("click",async()=>{
+        if(!startInput.value){startMessage.textContent="Please choose the day the client actually begins.";return;}
+        saveStart.disabled=true;startMessage.textContent="Saving…";
+        try{
+          const {data:savedSchedule,error:saveError}=await client.from("client_programme_schedules").upsert({user_id:item.user_id,programme_start_date:startInput.value,updated_at:new Date().toISOString()},{onConflict:"user_id"}).select("user_id,programme_start_date").single();
+          if(saveError)throw saveError;
+          if(!savedSchedule||savedSchedule.user_id!==item.user_id||savedSchedule.programme_start_date!==startInput.value){
+            throw new Error("The database did not confirm the programme start date. Please refresh and try again.");
+          }
+          startMessage.textContent="Saved and verified. Their review dates and end date are worked out from this.";
+          saveStart.textContent="Update start date";
+          window.loadAdminCoachingOverview?.();window.loadAdminCoachingCalendar?.();window.refreshAdminToday?.();
+        }catch(error){console.error("Could not save programme start date:",error);startMessage.textContent="We couldn't save the date. Please try again.";}
+        finally{saveStart.disabled=false;}
+      });
+      startWrap.append(startTitle,startInput,saveStart,startMessage);details.append(startWrap);
+    }
+    if(!ownPage){
+      const questionnaireTitle=document.createElement("h4");questionnaireTitle.textContent="Questionnaire details";
+      details.append(questionnaireTitle);
+      const screening=Array.isArray(item.health_responses?.screening)?item.health_responses.screening:[];
+      const saidYes=screening.filter(x=>x.answer==="Yes").length;
+      const safety=document.createElement("p");safety.className="submission-meta";
+      const safetyLabel=document.createElement("strong");safetyLabel.textContent="Safety questions: ";
+      safety.append(safetyLabel,document.createTextNode(!screening.length?"not answered yet. Ask for them before you write anything.":saidYes?"yes to "+saidYes+". Read their questionnaire before you write anything.":"no to all."));
+      details.append(safety);
+      Object.entries(item.responses&&typeof item.responses==="object"?item.responses:{}).forEach(([key,value])=>{
+        const answer=document.createElement("p");answer.className="submission-meta";
+        const strong=document.createElement("strong");strong.textContent=key.replace(/_/g," ")+": ";
+        answer.append(strong,document.createTextNode(Array.isArray(value)?value.join(", "):String(value??"—")));
+        details.append(answer);
+      });
+    }
+    const programmeTitle=document.createElement("h4");programmeTitle.textContent="Personalised programme";
+    const programmeActions=document.createElement("div");programmeActions.className="admin-actions";
+    const programmeButton=document.createElement("button");programmeButton.type="button";programmeButton.className="admin-save";
+    const programmeMessage=document.createElement("p");programmeMessage.className="admin-status";programmeMessage.setAttribute("role","status");
+    const {data:copyLookup,error:copyLookupError}=await client.functions.invoke("google-drive-oauth",{body:{action:"get-client-copy",onboarding_id:item.id}});
+    if(copyLookupError)throw copyLookupError;
+    const existingCopy=copyLookup?.copy||null;
+    async function createCopy(){
+      programmeButton.disabled=true;programmeButton.textContent="Creating programme…";programmeMessage.textContent="";
+      try{
+        const {data:result,error:invokeError}=await client.functions.invoke("google-drive-oauth",{body:{action:"create-client-copy",onboarding_id:item.id}});
+        if(invokeError)throw invokeError;
+        if(!result?.file?.url)throw new Error("The programme link wasn't returned. Please try again.");
+        const copy={drive_file_url:result.file.url,spreadsheet_name:result.file.name};
+        showCopyLink(copy);
+        programmeMessage.textContent=result.existing?"Your existing client spreadsheet has been updated.":"A separate client spreadsheet is ready.";
+      }catch(error){
+        console.error("Could not create or open client programme:",error);
+        programmeMessage.textContent=error.message||"We couldn't prepare the spreadsheet. Please try again.";
+        programmeButton.textContent="Try again";programmeButton.onclick=createCopy;
+      }finally{programmeButton.disabled=false;}
+    }
+    function showCopyLink(copy){
+      programmeActions.querySelector("a")?.remove();
+      if(copy?.drive_file_url){
+        const link=document.createElement("a");link.href=copy.drive_file_url;link.target="_blank";link.rel="noopener noreferrer";
+        link.textContent="Open "+(copy.spreadsheet_name||"client programme");programmeActions.insertBefore(link,programmeMessage);
+        programmeButton.textContent="Open programme spreadsheet";
+        programmeButton.onclick=()=>window.open(copy.drive_file_url,"_blank","noopener");
+      }else{
+        programmeButton.textContent="Create programme spreadsheet";
+        programmeButton.onclick=createCopy;
+      }
+    }
+    programmeActions.append(programmeButton,programmeMessage);
+    showCopyLink(existingCopy);
+    details.append(programmeTitle,programmeActions);
+    const control=document.createElement("label");control.className="admin-publish";
+    const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=!!ready?.is_ready;
+    const label=document.createElement("span");label.textContent="Share this programme with them. They’ll get an email that shows them how to follow it on their phone.";
+    const message=document.createElement("p");message.className="admin-status";message.setAttribute("role","status");
+    // For clients who don't use Google: the link opens without signing in. Hidden until the hub knows how it's set now.
+    const linkControl=document.createElement("label");linkControl.className="admin-publish";linkControl.hidden=true;
+    const linkBox=document.createElement("input");linkBox.type="checkbox";
+    const linkLabel=document.createElement("span");linkLabel.textContent="They don’t have a Google account. Let the link open without signing in. Anyone who has the link can see and change this programme, so leave health details out of it.";
+    linkControl.append(linkBox,linkLabel);
+    const setAccess=async share=>{
+      const body={action:"share-client-copy",onboarding_id:item.id,share};
+      if(share&&!linkControl.hidden)body.link=linkBox.checked;
+      const {data:access,error:accessError}=await client.functions.invoke("google-drive-oauth",{body});
+      if(accessError){
+        const reason=await accessError.context?.clone?.().text().catch(()=>"");
+        throw new Error(reason||"Google couldn’t change who can open it. Please try again.");
+      }
+      if(typeof access?.shared!=="boolean")throw new Error("Sharing isn’t switched on in Supabase yet.");
+      return access;
+    };
+    row.addEventListener("toggle",async()=>{
+      if(!row.open||!linkControl.hidden)return;
+      const {data:access}=await client.functions.invoke("google-drive-oauth",{body:{action:"client-copy-access",onboarding_id:item.id}}).catch(()=>({}));
+      if(typeof access?.link!=="boolean"||access.reason==="no-copy"||!linkControl.hidden)return;
+      linkBox.checked=access.link;linkControl.hidden=false;
+    });
+    linkBox.addEventListener("change",async()=>{
+      if(!checkbox.checked){message.textContent=linkBox.checked?"The link will open without signing in once you share it.":"";return;}
+      linkBox.disabled=checkbox.disabled=true;message.textContent="Saving…";
+      try{
+        const access=await setAccess(true);
+        message.textContent=access.link?"Saved. The link now opens without signing in.":"Saved. They now need to sign in to Google to open it.";
+      }catch(error){
+        console.error("Could not change the programme link:",error);
+        linkBox.checked=!linkBox.checked;message.textContent="That didn’t save. "+error.message;
+      }finally{linkBox.disabled=checkbox.disabled=false;}
+    });
+    checkbox.addEventListener("change",async()=>{
+      checkbox.disabled=linkBox.disabled=true;message.textContent=checkbox.checked?"Sharing…":"Saving…";
+      // Only show a client their programme once Google lets them open it.
+      let step="share",access=null;
+      try{
+        if(checkbox.checked)access=await setAccess(true);
+        step="save";
+        const {data:savedReady,error:saveError}=await client.from("client_programme_readiness").upsert({
+          purchase_id:item.purchase_id,user_id:item.user_id,is_ready:checkbox.checked,updated_at:new Date().toISOString()
+        },{onConflict:"purchase_id"}).select("purchase_id,user_id,is_ready").single();
+        if(saveError)throw saveError;
+        if(!savedReady || savedReady.user_id!==item.user_id || savedReady.is_ready!==checkbox.checked){
+          throw new Error("The database did not confirm the readiness change. Please refresh and try again.");
+        }
+        hint.textContent=checkbox.checked?"READY — SHARED":"AWAITING PROGRAMME";
+        hint.dataset.state=checkbox.checked?"ready":"pending";
+        window.refreshAdminToday?.();
+        if(checkbox.checked)message.textContent=access.reason==="no-copy"
+          ?"Saved, but there’s no spreadsheet here to share. Please email their programme to them yourself."
+          :access.emailed?"Shared. Google has emailed them the link, and it’s in their client space too.":"Shared. They could already open it, so Google hasn’t emailed them again.";
+        else{step="unshare";await setAccess(false);linkBox.checked=false;message.textContent="Saved. They can’t open this programme now.";}
+      }catch(error){
+        console.error("Could not update programme readiness:",error);
+        if(step==="unshare")message.textContent="It’s hidden in their client space, but they may still be able to open the link. "+error.message;
+        else{checkbox.checked=!checkbox.checked;message.textContent=step==="share"?"Not shared yet. "+error.message:"We couldn't save that change. Please try again.";}
+      }
+      finally{checkbox.disabled=linkBox.disabled=false;}
+    });
+    control.append(checkbox,label);details.append(control,linkControl,message);
+    if(!ownPage&&window.adminClientWorkouts)details.append(window.adminClientWorkouts(item.id,row));
+    row.append(summary,details);return row;
+  }
+  window.adminProgrammeRow=programmeRow;
   async function load(){
     status.textContent="Loading submitted questionnaires…";list.replaceChildren();if(refresh)refresh.disabled=true;
     try{
@@ -521,176 +686,12 @@ window.reframeClientsOnly=async function(rows){
       const ids=[...new Set(visible.map(x=>x.user_id).filter(Boolean))];
       const displayNames=await window.reframeGetClientNames(ids);
       status.textContent=visible.length+" submitted programme"+(visible.length===1?"":"s")+" to review.";
-      for(const item of visible){
-        const {data:ready,error:readyError}=await client.from("client_programme_readiness")
-          .select("is_ready").eq("purchase_id",item.purchase_id).maybeSingle();
-        if(readyError)throw readyError;
-        const row=document.createElement("details");row.className="onboarding-submission";row.dataset.userId=item.user_id;
-        const summary=document.createElement("summary");
-        const heading=document.createElement("strong");heading.textContent=displayNames.get(item.user_id)||item.responses?.name||"Client";
-        const packageName=document.createElement("span");packageName.textContent=labels[item.product_key]||"Reframe Life programme";
-        const submitted=document.createElement("small");submitted.textContent="Questionnaire submitted "+new Date(item.submitted_at).toLocaleDateString("en-GB");
-        const hint=document.createElement("small");hint.className="programme-status-badge";
-        hint.textContent=ready?.is_ready?"READY — SHARED":"AWAITING PROGRAMME";
-        hint.dataset.state=ready?.is_ready?"ready":"pending";
-        summary.append(heading,packageName,submitted,hint);
-        const details=document.createElement("div");details.className="submission-details";
-        const {data:schedule,error:scheduleError}=await client.from("client_programme_schedules").select("programme_start_date").eq("user_id",item.user_id).maybeSingle();
-        if(scheduleError)throw scheduleError;
-        if(item.product_key!=="personalised_programme"){
-          const startWrap=document.createElement("label");startWrap.className="submission-answer";
-          const startTitle=document.createElement("strong");startTitle.textContent="Programme start date";
-          const startInput=document.createElement("input");startInput.type="date";startInput.value=schedule?.programme_start_date||"";
-          const saveStart=document.createElement("button");saveStart.type="button";saveStart.className="admin-save";saveStart.textContent=schedule?.programme_start_date?"Update start date":"Save start date";
-          const startMessage=document.createElement("small");startMessage.setAttribute("role","status");
-          saveStart.addEventListener("click",async()=>{
-            if(!startInput.value){startMessage.textContent="Please choose the day the client actually begins.";return;}
-            saveStart.disabled=true;startMessage.textContent="Saving…";
-            try{
-              const {data:savedSchedule,error:saveError}=await client.from("client_programme_schedules").upsert({user_id:item.user_id,programme_start_date:startInput.value,updated_at:new Date().toISOString()},{onConflict:"user_id"}).select("user_id,programme_start_date").single();
-              if(saveError)throw saveError;
-              if(!savedSchedule||savedSchedule.user_id!==item.user_id||savedSchedule.programme_start_date!==startInput.value){
-                throw new Error("The database did not confirm the programme start date. Please refresh and try again.");
-              }
-              startMessage.textContent="Saved and verified. Their review dates and end date are worked out from this.";
-              saveStart.textContent="Update start date";
-              window.loadAdminCoachingOverview?.();window.loadAdminCoachingCalendar?.();window.refreshAdminToday?.();
-            }catch(error){console.error("Could not save programme start date:",error);startMessage.textContent="We couldn't save the date. Please try again.";}
-            finally{saveStart.disabled=false;}
-          });
-          startWrap.append(startTitle,startInput,saveStart,startMessage);details.append(startWrap);
-        }
-        const questionnaireTitle=document.createElement("h4");questionnaireTitle.textContent="Questionnaire details";
-        details.append(questionnaireTitle);
-        const screening=Array.isArray(item.health_responses?.screening)?item.health_responses.screening:[];
-        const saidYes=screening.filter(x=>x.answer==="Yes").length;
-        const safety=document.createElement("p");safety.className="submission-meta";
-        const safetyLabel=document.createElement("strong");safetyLabel.textContent="Safety questions: ";
-        safety.append(safetyLabel,document.createTextNode(!screening.length?"not answered yet. Ask for them before you write anything.":saidYes?"yes to "+saidYes+". Read them under Client questionnaires before you write anything.":"no to all."));
-        details.append(safety);
-        Object.entries(item.responses&&typeof item.responses==="object"?item.responses:{}).forEach(([key,value])=>{
-          const answer=document.createElement("p");answer.className="submission-meta";
-          const strong=document.createElement("strong");strong.textContent=key.replace(/_/g," ")+": ";
-          answer.append(strong,document.createTextNode(Array.isArray(value)?value.join(", "):String(value??"—")));
-          details.append(answer);
-        });
-        const programmeTitle=document.createElement("h4");programmeTitle.textContent="Personalised programme";
-        const programmeActions=document.createElement("div");programmeActions.className="admin-actions";
-        const programmeButton=document.createElement("button");programmeButton.type="button";programmeButton.className="admin-save";
-        const programmeMessage=document.createElement("p");programmeMessage.className="admin-status";programmeMessage.setAttribute("role","status");
-        const {data:copyLookup,error:copyLookupError}=await client.functions.invoke("google-drive-oauth",{body:{action:"get-client-copy",onboarding_id:item.id}});
-        if(copyLookupError)throw copyLookupError;
-        const existingCopy=copyLookup?.copy||null;
-        async function createCopy(){
-          programmeButton.disabled=true;programmeButton.textContent="Creating programme…";programmeMessage.textContent="";
-          try{
-            const {data:result,error:invokeError}=await client.functions.invoke("google-drive-oauth",{body:{action:"create-client-copy",onboarding_id:item.id}});
-            if(invokeError)throw invokeError;
-            if(!result?.file?.url)throw new Error("The programme link wasn't returned. Please try again.");
-            const copy={drive_file_url:result.file.url,spreadsheet_name:result.file.name};
-            showCopyLink(copy);
-            programmeMessage.textContent=result.existing?"Your existing client spreadsheet has been updated.":"A separate client spreadsheet is ready.";
-          }catch(error){
-            console.error("Could not create or open client programme:",error);
-            programmeMessage.textContent=error.message||"We couldn't prepare the spreadsheet. Please try again.";
-            programmeButton.textContent="Try again";programmeButton.onclick=createCopy;
-          }finally{programmeButton.disabled=false;}
-        }
-        function showCopyLink(copy){
-          programmeActions.querySelector("a")?.remove();
-          if(copy?.drive_file_url){
-            const link=document.createElement("a");link.href=copy.drive_file_url;link.target="_blank";link.rel="noopener noreferrer";
-            link.textContent="Open "+(copy.spreadsheet_name||"client programme");programmeActions.insertBefore(link,programmeMessage);
-            programmeButton.textContent="Open programme spreadsheet";
-            programmeButton.onclick=()=>window.open(copy.drive_file_url,"_blank","noopener");
-          }else{
-            programmeButton.textContent="Create programme spreadsheet";
-            programmeButton.onclick=createCopy;
-          }
-        }
-        programmeActions.append(programmeButton,programmeMessage);
-        showCopyLink(existingCopy);
-        details.append(programmeTitle,programmeActions);
-        const control=document.createElement("label");control.className="admin-publish";
-        const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=!!ready?.is_ready;
-        const label=document.createElement("span");label.textContent="Share this programme with them. They’ll get an email that shows them how to follow it on their phone.";
-        const message=document.createElement("p");message.className="admin-status";message.setAttribute("role","status");
-        // For clients who don't use Google: the link opens without signing in. Hidden until the hub knows how it's set now.
-        const linkControl=document.createElement("label");linkControl.className="admin-publish";linkControl.hidden=true;
-        const linkBox=document.createElement("input");linkBox.type="checkbox";
-        const linkLabel=document.createElement("span");linkLabel.textContent="They don’t have a Google account. Let the link open without signing in. Anyone who has the link can see and change this programme, so leave health details out of it.";
-        linkControl.append(linkBox,linkLabel);
-        const setAccess=async share=>{
-          const body={action:"share-client-copy",onboarding_id:item.id,share};
-          if(share&&!linkControl.hidden)body.link=linkBox.checked;
-          const {data:access,error:accessError}=await client.functions.invoke("google-drive-oauth",{body});
-          if(accessError){
-            const reason=await accessError.context?.clone?.().text().catch(()=>"");
-            throw new Error(reason||"Google couldn’t change who can open it. Please try again.");
-          }
-          if(typeof access?.shared!=="boolean")throw new Error("Sharing isn’t switched on in Supabase yet.");
-          return access;
-        };
-        row.addEventListener("toggle",async()=>{
-          if(!row.open||!linkControl.hidden)return;
-          const {data:access}=await client.functions.invoke("google-drive-oauth",{body:{action:"client-copy-access",onboarding_id:item.id}}).catch(()=>({}));
-          if(typeof access?.link!=="boolean"||access.reason==="no-copy"||!linkControl.hidden)return;
-          linkBox.checked=access.link;linkControl.hidden=false;
-        });
-        linkBox.addEventListener("change",async()=>{
-          if(!checkbox.checked){message.textContent=linkBox.checked?"The link will open without signing in once you share it.":"";return;}
-          linkBox.disabled=checkbox.disabled=true;message.textContent="Saving…";
-          try{
-            const access=await setAccess(true);
-            message.textContent=access.link?"Saved. The link now opens without signing in.":"Saved. They now need to sign in to Google to open it.";
-          }catch(error){
-            console.error("Could not change the programme link:",error);
-            linkBox.checked=!linkBox.checked;message.textContent="That didn’t save. "+error.message;
-          }finally{linkBox.disabled=checkbox.disabled=false;}
-        });
-        checkbox.addEventListener("change",async()=>{
-          checkbox.disabled=linkBox.disabled=true;message.textContent=checkbox.checked?"Sharing…":"Saving…";
-          // Only show a client their programme once Google lets them open it.
-          let step="share",access=null;
-          try{
-            if(checkbox.checked)access=await setAccess(true);
-            step="save";
-            const {data:savedReady,error:saveError}=await client.from("client_programme_readiness").upsert({
-              purchase_id:item.purchase_id,user_id:item.user_id,is_ready:checkbox.checked,updated_at:new Date().toISOString()
-            },{onConflict:"purchase_id"}).select("purchase_id,user_id,is_ready").single();
-            if(saveError)throw saveError;
-            if(!savedReady || savedReady.user_id!==item.user_id || savedReady.is_ready!==checkbox.checked){
-              throw new Error("The database did not confirm the readiness change. Please refresh and try again.");
-            }
-            hint.textContent=checkbox.checked?"READY — SHARED":"AWAITING PROGRAMME";
-            hint.dataset.state=checkbox.checked?"ready":"pending";
-            window.refreshAdminToday?.();
-            if(checkbox.checked)message.textContent=access.reason==="no-copy"
-              ?"Saved, but there’s no spreadsheet here to share. Please email their programme to them yourself."
-              :access.emailed?"Shared. Google has emailed them the link, and it’s in their client space too.":"Shared. They could already open it, so Google hasn’t emailed them again.";
-            else{step="unshare";await setAccess(false);linkBox.checked=false;message.textContent="Saved. They can’t open this programme now.";}
-          }catch(error){
-            console.error("Could not update programme readiness:",error);
-            if(step==="unshare")message.textContent="It’s hidden in their client space, but they may still be able to open the link. "+error.message;
-            else{checkbox.checked=!checkbox.checked;message.textContent=step==="share"?"Not shared yet. "+error.message:"We couldn't save that change. Please try again.";}
-          }
-          finally{checkbox.disabled=linkBox.disabled=false;}
-        });
-        control.append(checkbox,label);details.append(control,linkControl,message);
-        if(window.adminClientWorkouts)details.append(window.adminClientWorkouts(item.id,row));
-        row.append(summary,details);list.append(row);
-      }
+      for(const item of visible)list.append(await programmeRow(item,displayNames.get(item.user_id)));
     }catch(error){console.error("Could not load programme readiness:",error);status.textContent="We couldn't load programme readiness. Please check administrator access and try again.";}
     finally{if(refresh)refresh.disabled=false;}
   }
   refresh?.addEventListener("click",load);
-  window.openAdminProgrammeForTask=async(sourceKey,userId)=>{
-    window.showAdminSection?.("adminProgrammeReadiness");
-    await load();
-    const row=[...list.querySelectorAll("[data-user-id]")].find(node=>node.dataset.userId===userId);
-    if(!row)throw new Error("The programme could not be found.");
-    row.open=true;row.scrollIntoView({block:"start"});
-  };
+  window.openAdminProgrammeForTask=(sourceKey,userId)=>window.openAdminClient(userId,"programme");
   window.loadAdminProgrammeReadiness=load;
 })();
 

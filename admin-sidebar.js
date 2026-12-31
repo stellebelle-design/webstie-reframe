@@ -4,18 +4,24 @@
  if(!nav||!panel)return;
  const places=[...panel.querySelectorAll(".admin-place")],links=[...document.querySelectorAll("[data-place-link]")];
  const isAdmin=()=>document.body.classList.contains("hub-admin-mode");
- const fromAddress=()=>{const name=location.hash.replace("#hub-","");return places.some(x=>x.dataset.place===name)?name:"today";};
+ // "client-" and an id is that client's own page.
+ const clientId=name=>name.startsWith("client-")?name.slice(7):"";
+ const fromAddress=()=>{const name=location.hash.replace("#hub-","");return clientId(name)||places.some(x=>x.dataset.place===name&&name!=="client")?name:"today";};
 
  function show(name){
   if(!isAdmin())return;
-  places.forEach(place=>place.hidden=place.dataset.place!==name);
-  links.forEach(link=>link.dataset.placeLink===name?link.setAttribute("aria-current","page"):link.removeAttribute("aria-current"));
+  const client=clientId(name),place=client?"client":name,tab=client?"clients":name;
+  places.forEach(x=>x.hidden=x.dataset.place!==place);
+  links.forEach(link=>link.dataset.placeLink===tab?link.setAttribute("aria-current","page"):link.removeAttribute("aria-current"));
+  if(name==="clients")window.refreshAdminClientLists?.();
+  return client?window.loadAdminClientPage?.(client):window.closeAdminClientPage?.();
  }
  // The address remembers the place, so Back and refreshing the page both work.
  function go(name){
   if(location.hash!=="#hub-"+name)history.pushState(null,"","#hub-"+name);
-  show(name);
+  return show(name);
  }
+ window.goAdminPlace=go;
  links.forEach(link=>link.addEventListener("click",event=>{event.preventDefault();go(link.dataset.placeLink);}));
  window.addEventListener("popstate",()=>show(fromAddress()));
 
@@ -24,7 +30,8 @@
   const section=document.getElementById(id),place=section?.closest(".admin-place");
   if(!place)return;
   go(place.dataset.place);
-  const group=section.closest("details");if(group)group.open=true;
+  const group=section.closest("details");
+  for(let fold=group;fold;fold=fold.parentElement.closest("details"))fold.open=true;
   (group||section).scrollIntoView({block:"start"});
  };
  panel.addEventListener("click",event=>{
