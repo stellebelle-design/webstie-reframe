@@ -74,6 +74,13 @@ const guides = () => Object.entries(me.content || {}).filter(([key]) => key.star
 const docCard = ([key, g]) => `<button type="button" class="doc" data-do="tab" data-v="${esc(key)}"><span class="cover">${ring()}<span>${esc(g.short || g.title)}</span></span><span><b>${esc(g.title)}</b><span class="soft">${esc(g.line)}</span><span class="pill">Open</span></span></button>`;
 // A guide's "group" says which page it belongs to, and "helps" lists the mindset buttons it goes with.
 const mindGuides = () => guides().filter(([, g]) => g.group === "mind");
+// The guides page has a section for each group. These three were saved as "start" before fitness had its own section.
+const FITNESS = ["guide-muscles", "guide-moves", "guide-overload"];
+const groupOf = ([key, g]) => FITNESS.includes(key) ? "fitness" : ["start", "fitness", "mind"].includes(g.group) ? g.group : "food";
+const SECTIONS = [["start", "getting started"], ["fitness", "fitness"], ["food", "food and cooking"], ["mind", "mind and motivation"], ["links", "handy links"]];
+const inSection = id => guides().filter(g => groupOf(g) === id);
+const sectionNow = () => SECTIONS.find(([id]) => location.hash === "#guides-" + id);
+const guideBar = (label, back = "") => `<div class="gbar"><button type="button" class="lines" data-do="menu" aria-haspopup="dialog" aria-label="Guides menu${label === "guides menu" ? "" : ", showing " + label}"><i aria-hidden="true"></i><span>${label}</span></button>${back}</div>`;
 const helpFor = id => { const list = guides().filter(([, g]) => g.helps?.includes(id)); return list.length ? `<h3>Here’s something that might help</h3>${list.map(([key, g]) => `<button type="button" class="row" data-do="tab" data-v="${esc(key)}"><span><b>${esc(g.title)}</b><span class="soft">${esc(g.line)}</span></span><span class="pill">Open</span></button>`).join("")}` : ""; };
 const chip = (d, t, on) => `<button type="button" data-do="${d}" data-v="${esc(t)}" aria-pressed="${on}">${esc(t)}</button>`;
 
@@ -102,14 +109,14 @@ ${!me.recipes ? `<div class="box">${failed}</div>` : !me.recipes.length ? '<div 
 <div class="acts"><button type="button" data-do="add">Add</button>${ui.list.length ? '<button type="button" class="main" data-do="save">Save my list</button><button type="button" class="plain" data-do="empty">Clear it</button>' : ""}</div><p id="saved" class="soft" role="status"></p></div></section>
 <section><h2>bit stuck?</h2><p class="soft">Not many ingredients in, or no idea what to make?</p><div class="box sand"><p>I’ve made some guides to help you put something good together.</p><button type="button" class="main" data-do="tab" data-v="guides" style="margin-top:16px">Have a look</button></div></section></div>`; },
 
-guides: () => { const start = guides().filter(g => g[1].group === "start"), food = guides().filter(g => !["start", "mind"].includes(g[1].group)), go = (href, title, small, out) => `<a class="row" href="${href}"${out ? ' target="_blank" rel="noopener"' : ""} style="text-decoration:none"><span><b>${title}</b><span class="soft">${small}</span></span><span class="pill">Open</span></a>`;
-  return `<h1 style="margin-top:20px">important resources and guides</h1><p style="margin-top:10px">Everything you might need, all in one place. If you can’t find something, just ask me.</p>
-${guides().length ? "" : `<div class="box">${failed}</div>`}${start.length ? `<section><h2>getting started</h2><div class="docs">${start.map(docCard).join("")}</div></section>` : ""}
-${food.length ? `<section><h2>food and cooking</h2><div class="docs">${food.map(docCard).join("")}</div></section>` : ""}
-${mindGuides().length ? `<section><h2>mind and motivation</h2><div class="docs">${mindGuides().map(docCard).join("")}</div></section>` : ""}
-<div class="two"><section><h2>handy links</h2>${go("workout.html", "Your workouts", "Your programme, weights and past workouts")}${go("#checkin", "Your Sunday check-in", "How your week went, and what you’d like help with")}${me.form ? go("onboarding.html", "My questionnaire", "The answers you gave me") : ""}${go(wa, "Message me", "I reply Monday to Friday, always within two working days", true)}</section>
-<section><h2>if something doesn’t feel right</h2><div class="box sand"><p>Stop if you’re in pain, dizzy or unwell, and speak to your GP or call 111. For chest pain or an emergency, call 999.</p><p>Tell me about any new injury, condition, medication or pregnancy before you carry on, so we can check your plan still suits you.</p></div></section></div>`; },
-guide: () => `<button type="button" class="plain" data-do="tab" data-v="guides">Back to all guides</button><div id="guide" style="margin-top:14px"></div>`,
+guides: () => { const now = sectionNow(), docs = ([id, title]) => inSection(id).length ? `<section><h2>${title}</h2><div class="docs">${inSection(id).map(docCard).join("")}</div></section>` : "", go = (href, title, small, out) => `<a class="row" href="${href}"${out ? ' target="_blank" rel="noopener"' : ""} style="text-decoration:none"><span><b>${title}</b><span class="soft">${small}</span></span><span class="pill">Open</span></a>`;
+  ui.section = now?.[0];
+  const links = `<div class="two"><section><h2>handy links</h2>${go("workout.html", "Your workouts", "Your programme, weights and past workouts")}${go("#checkin", "Your Sunday check-in", "How your week went, and what you’d like help with")}${me.form ? go("onboarding.html", "My questionnaire", "The answers you gave me") : ""}${go(wa, "Message me", "I reply Monday to Friday, always within two working days", true)}</section>
+<section><h2>if something doesn’t feel right</h2><div class="box sand"><p>Stop if you’re in pain, dizzy or unwell, and speak to your GP or call 111. For chest pain or an emergency, call 999.</p><p>Tell me about any new injury, condition, medication or pregnancy before you carry on, so we can check your plan still suits you.</p></div></section></div>`;
+  if (now) return guideBar(now[1]) + `<div class="part">${now[0] === "links" ? links : docs(now) || `<div class="box">${failed}</div>`}</div>`;
+  return guideBar("all guides") + `<h1 style="margin-top:12px">important resources and guides</h1><p style="margin-top:10px">Everything you might need, all in one place. If you can’t find something, just ask me.</p>
+${guides().length ? "" : `<div class="box">${failed}</div>`}${SECTIONS.map(docs).join("")}${links}`; },
+guide: () => `${guideBar("guides menu", `<button type="button" class="plain" data-do="tab" data-v="guides${ui.section ? "-" + ui.section : ""}">Back to ${SECTIONS.find(s => s[0] === ui.section)?.[1] || "all guides"}</button>`)}<div id="guide" style="margin-top:14px"></div>`,
 
 progress: () => { const up = lifts(), energy = me.checkins.filter(c => c.energy).slice(0, 8).reverse();
   return `<h1 style="margin-top:20px">look how far you’ve come</h1>
@@ -132,7 +139,7 @@ simple: () => `${hero()}${again()}${me.hadCoaching ? '<section><p>Your coaching 
 /* ---------- drawing ---------- */
 let shown = "";
 function draw() {
-  const h = location.hash.slice(1).replace(/^stuck$/, "guides"), doc = h.startsWith("guide-") && me.content?.[h], v = !me.coaching ? "simple" : doc ? "guide" : views[h] && !["simple", "guide"].includes(h) ? h : "today";
+  const h = location.hash.slice(1).replace(/^stuck$/, "guides"), doc = h.startsWith("guide-") && me.content?.[h], v = !me.coaching ? "simple" : doc ? "guide" : SECTIONS.some(([id]) => h === "guides-" + id) ? "guides" : views[h] && !["simple", "guide"].includes(h) ? h : "today";
   document.body.classList.toggle("simple", !me.coaching);
   $("nav").hidden = !me.coaching;
   $("#contact").innerHTML = me.coaching ? `<a href="${wa}" target="_blank" rel="noopener">Message Estelle</a>` : `<a href="mailto:${EMAIL}">Email me</a>`;
@@ -151,7 +158,7 @@ function draw() {
   shown = v;
 }
 const redraw = () => { const y = scrollY, at = document.activeElement, d = at?.dataset?.do, v = at?.dataset?.v, id = at?.id; draw(); scrollTo(0, y); (d ? [...document.querySelectorAll("[data-do]")].find(b => b.dataset.do === d && b.dataset.v === v) : id && id !== "app" ? document.getElementById(id) : null)?.focus({ preventScroll: true }); };
-const pop = html => { const d = $("#pop"); d.innerHTML = html; if (!d.open) d.showModal(); d.scrollTop = 0; };
+const pop = (html, cls = "") => { const d = $("#pop"); d.className = cls; d.innerHTML = html; if (!d.open) d.showModal(); d.scrollTop = 0; };
 const shut = '<button type="button" data-do="close">Close</button>';
 const put = t => { if (!ui.list.some(x => x.t.toLowerCase() === t.toLowerCase())) ui.list.push({ t, done: false }); };
 const wrong = "That didn’t save. Please check your signal and try again.";
@@ -159,6 +166,8 @@ const wrong = "That didn’t save. Please check your signal and try again.";
 const act = {
 tab: v => { $("#pop").close(); location.hash = v; },
 close: () => $("#pop").close(),
+menu: () => { const now = shown === "guides" ? sectionNow()?.[0] || "" : ui.section || "", item = (id, title, n) => `<button type="button" class="row" data-do="tab" data-v="guides${id ? "-" + id : ""}"${id === now ? ' aria-current="true"' : ""}><b>${title}</b><span class="pill">${n || ""}</span></button>`;
+  pop(`<div class="top"><h2>guides</h2><button type="button" class="plain" data-do="close">Close</button></div>${item("", "all guides", guides().length)}${SECTIONS.filter(([id]) => id === "links" || inSection(id).length).map(([id, title]) => item(id, title, inSection(id).length)).join("")}`, "side"); },
 meal: v => { ui.meal = v; redraw(); },
 tag: v => { ui.tags = ui.tags.includes(v) ? ui.tags.filter(x => x !== v) : [...ui.tags, v]; redraw(); },
 clear: () => { ui.meal = "All"; ui.tags = []; redraw(); },
@@ -269,7 +278,7 @@ async function findProgramme(id) {
   me.lost = programme.status === "rejected" && copy.status === "rejected"; me.finding = false;
   if (["today", "train", "simple"].includes(shown)) redraw();
 }
-const refresh = () => busy ||= load().then(() => redraw()).catch(error => console.error("Could not refresh:", error?.message || error)).finally(() => busy = null);
+const refresh = () => busy ||= (preview ? previewData().then(d => { d.wins = me.wins; me = d; }) : load()).then(() => { loadedAt = Date.now(); }).then(() => redraw()).catch(error => console.error("Could not refresh:", error?.message || error)).finally(() => busy = null);
 const previewData = async () => { // For Estelle: the plain space, as a new coaching client sees it, with the real recipes, words and guides.
   const [recipes, content] = await Promise.all([readRecipes(async (q, other) => { const { data, error } = await q; return error ? other : data; }), db.from("client_content").select("key,body")]);
   return { coaching: true, name: "Estelle", sheet: "", recipes, content: content.data && Object.fromEntries(content.data.map(c => [c.key, c.body])), workouts: [], checkins: [], reviews: [], reflections: [], wins: [] };
@@ -287,7 +296,7 @@ document.addEventListener("submit", async e => {
 });
 addEventListener("hashchange", () => { if (!me) return; if ($("#pop").open) $("#pop").close(); draw(); scrollTo(0, 0); $("#app").focus({ preventScroll: true }); });
 // Coming back to an open page picks up a new note, reply or workout.
-const back = () => { if (me && !preview && document.visibilityState === "visible" && Date.now() - loadedAt > 60000 && !$("#pop").open) refresh(); };
+const back = () => { if (me && document.visibilityState === "visible" && Date.now() - loadedAt > 60000 && !$("#pop").open) refresh(); };
 document.addEventListener("visibilitychange", back);
 addEventListener("pageshow", e => { if (e.persisted) { loadedAt = 0; back(); } });
 
@@ -303,6 +312,7 @@ addEventListener("pageshow", e => { if (e.persisted) { loadedAt = 0; back(); } }
     preview = !!admin.data;
     try { ui.list = JSON.parse(localStorage.getItem(listKey())) || []; } catch { /* Start fresh. */ }
     if (preview) me = await previewData(); else await load();
+    loadedAt = Date.now();
     draw();
   } catch (error) {
     console.error("Could not open the client space:", error?.message || error);
