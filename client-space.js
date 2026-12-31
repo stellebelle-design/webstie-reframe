@@ -85,7 +85,7 @@ ${moments().length ? `<section><h2>how are you feeling today?</h2><p class="soft
 train: () => `${hero()}${sessionList()}${sheet()}
 <section><h2>not feeling it?</h2>${says(pick(["motivation", "time", "tired"]))}</section>`,
 
-mindset: () => `<div class="hero dark">${ring()}<p>For the part of training that isn’t training</p><h1>the reframe</h1><p>Real moments, a different way to look at them, and one small thing to do next.</p></div>
+mindset: () => `<div class="hero">${ring()}<p>For the part of training that isn’t training</p><h1>the reframe</h1><p>Real moments, a different way to look at them, and one small thing to do next.</p></div>
 <section><h2>what’s on your mind?</h2><p class="soft">Tap the one that sounds like you.</p>${moments().length ? says(moments()) : failed}</section>
 ${mindGuides().length ? `<section><h2>bit stuck?</h2><p class="soft">I’ve made some short guides on the psychology behind it all, without the jargon.</p><div class="docs">${mindGuides().map(docCard).join("")}</div></section>` : ""}
 <section>${note()}<p class="soft" style="margin-top:22px">I’m a coach and a psychology student, not a therapist. If things feel heavier than a hard week, please speak to your GP or someone you trust.</p></section>`,
