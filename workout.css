@@ -56,3 +56,5 @@ dialog::backdrop{background:#17160f99}dialog h2{margin-bottom:8px}
 .past{border-bottom:1px solid var(--sand);padding:12px 0}.past summary{cursor:pointer;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:12px;font:400 21px/1.2 var(--serif);font-variant-numeric:lining-nums;list-style:none}.past summary::-webkit-details-marker{display:none}
 .note{border-top:1px solid var(--sand);margin-top:36px;padding-top:14px;font-size:14px;color:var(--soft)}
 .working{display:flex;margin:6px auto -8px;font-size:15px;color:var(--soft)}.body{display:flex;justify-content:center;gap:28px;margin:16px 0 18px}.body svg{height:min(44vh,360px);min-width:0;flex:0 1 auto}
+/* A little well done when they beat last time. It takes the place of a line that's already there, so nothing is added. */
+.win{color:var(--goldtext)!important}.star{width:13px;height:13px;fill:var(--gold);margin-right:7px;vertical-align:-1px}
