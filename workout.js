@@ -22,6 +22,23 @@ const sessions = () => st.info?.programme?.sessions || [];
 const coaching = () => st.info?.product_key !== "personalised_programme";
 const all = () => [...st.workouts, ...st.waiting].sort((a, b) => new Date(a.finished_at) - new Date(b.finished_at));
 const lastFor = name => { for (const w of all().reverse()) { const sets = w.sets.filter(s => s.performed_as === name); if (sets.length) return { at: w.finished_at, sets }; } return null; };
+const assisted = name => /\bassist/i.test(name); // On an assisted machine more kg means more help, so less is the win.
+/* What they beat last time, in a few words, or "" if they didn't. Lifting the same or less never says anything.
+   Weight comes first, then all their reps at the same weight, then their best set at it. */
+const winFor = (name, sets) => {
+  const before = lastFor(name)?.sets, done = sets.filter(s => s.done);
+  if (!before || !done.length) return "";
+  const best = list => { const kgs = list.map(s => s.kg).filter(k => k != null); return kgs.length ? Math[assisted(name) ? "min" : "max"](...kgs) : null; };
+  const now = best(done), was = best(before);
+  if (now !== was) {
+    if (now == null || was == null || (now > was) === assisted(name)) return "";
+    return `${Math.round(Math.abs(now - was) * 100) / 100} kg ${assisted(name) ? "less help" : "more"} than last time`;
+  }
+  const reps = list => list.filter(s => s.kg === now).map(s => s.reps), a = reps(done).filter(n => n != null), z = reps(before);
+  if (!a.length || z.includes(null)) return "";
+  const sum = list => list.reduce((t, n) => t + n, 0), extra = sum(a) - sum(z), top = Math.max(...a), old = Math.max(...z), at = now ? ` at ${now} kg` : "";
+  return extra > 0 ? `${count(extra, "more rep")}${at || " than last time"}` : top > old ? `${count(top, "rep")}${at}, up from ${old}` : "";
+};
 const nextUp = () => { const list = sessions(), last = all().at(-1), i = list.findIndex(s => s.name === last?.session_name); return list[(i + 1) % list.length]; };
 const setsFor = (e, name) => { const l = lastFor(name); return Array.from({ length: e.sets }, (_, i) => { const p = l?.sets[i] || l?.sets.at(-1); return { kg: p?.kg ?? null, reps: p?.reps ?? null, done: false }; }); };
 /* The session is copied in, so a change to the spreadsheet can't move things about mid-workout. */
@@ -33,6 +50,7 @@ const askMe = (text, label, main) => coaching()
   : `<a class="btn${main ? " main" : ""}" href="mailto:${EMAIL}?subject=${encodeURIComponent("My programme")}">Email me</a>`;
 
 const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
+const star = '<svg class="star" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 0c1.500 9 4 11.500 13 13-9 1.500-11.500 4-13 13-1.500-9-4-11.500-13-13 9-1.500 11.500-4 13-13z"/></svg>';
 const arcs = '<svg viewBox="0 0 230 230" fill="none" stroke="#A98B57" stroke-width="2" aria-hidden="true"><path d="M196 70A92 92 0 1 0 205 128"/><path d="M186 78A81 81 0 1 0 193 132"/><path d="M197 86c1.500 9 4 11.500 13 13-9 1.500-11.500 4-13 13-1.500-9-4-11.500-13-13 9-1.500 11.500-4 13-13z" fill="#A98B57" stroke="none"/></svg>';
 const top = right => `<div class="top"><span>reframe life coaching</span><span>${right}</span></div>`;
 const lines = list => list.map(x => `<p>${esc(x)}</p>`).join("");
@@ -80,10 +98,10 @@ const views = {
 };
 const summary = w => { const by = new Map(); for (const s of w.sets) by.set(s.performed_as, [...(by.get(s.performed_as) || []), s]); return [...by].map(([n, sets]) => `<p class="soft">${esc(n)}: ${sets.map(s => (s.kg == null ? "" : s.kg + " kg") + (s.reps == null ? (s.kg == null ? "done" : "") : (s.kg == null ? s.reps + " reps" : " × " + s.reps))).join(", ")}</p>`).join(""); };
 function card(e, x) {
-  const it = st.now.items[x], open = st.now.open === x, n = it.sets.filter(s => s.done).length, l = lastFor(it.as), swapped = it.as !== e.name;
+  const it = st.now.items[x], open = st.now.open === x, n = it.sets.filter(s => s.done).length, l = lastFor(it.as), swapped = it.as !== e.name, win = winFor(it.as, it.sets);
   const rows = it.sets.map((s, i) => `<div class="set"><span>${i + 1}</span><div class="kg"><button type="button" data-do="less" data-x="${x}" data-i="${i}" aria-label="Set ${i + 1}, ${STEP} kg less">−</button><input id="kg-${x}-${i}" data-f="kg" data-x="${x}" data-i="${i}" inputmode="decimal" autocomplete="off" value="${s.kg ?? ""}" placeholder="kg" aria-label="Set ${i + 1} weight in kg"><button type="button" data-do="more" data-x="${x}" data-i="${i}" aria-label="Set ${i + 1}, ${STEP} kg more">+</button></div><input class="reps" id="reps-${x}-${i}" data-f="reps" data-x="${x}" data-i="${i}" inputmode="numeric" autocomplete="off" value="${s.reps ?? ""}" placeholder="${parseInt(e.reps) || ""}" aria-label="Set ${i + 1} reps"><button type="button" class="tick" data-do="tick" data-x="${x}" data-i="${i}" aria-pressed="${s.done}" aria-label="Set ${i + 1} done">${tick}</button></div>`).join("");
-  return `<article class="ex ${n === it.sets.length ? "done" : ""}" id="ex-${x}"><button type="button" data-do="open" data-x="${x}" aria-expanded="${open}"><span><b>${esc(it.as)}</b><span class="soft">${count(e.sets, "set")}${e.reps ? " of " + esc(e.reps) : ""}${e.rest ? ", rest " + esc(e.rest) : ""}${swapped ? ", instead of " + esc(e.name) : ""}</span></span><span class="pill">${n === it.sets.length ? "Done" : n + " of " + it.sets.length}</span></button>${open ? `<div class="in">
-    <p class="last">${l ? `Last time: ${kgText(l.sets[0].kg)}${l.sets[0].reps ? " for " + l.sets[0].reps + " reps" : ""}, ${day(l.at)}` : "First time! Start light and find a weight that suits you."}</p>
+  return `<article class="ex ${n === it.sets.length ? "done" : ""}" id="ex-${x}"><button type="button" data-do="open" data-x="${x}" aria-expanded="${open}"><span><b>${esc(it.as)}</b>${win && !open && n === it.sets.length ? `<span class="soft win">${star}${win}</span>` : `<span class="soft">${count(e.sets, "set")}${e.reps ? " of " + esc(e.reps) : ""}${e.rest ? ", rest " + esc(e.rest) : ""}${swapped ? ", instead of " + esc(e.name) : ""}</span>`}</span><span class="pill">${n === it.sets.length ? "Done" : n + " of " + it.sets.length}</span></button>${open ? `<div class="in">
+    <p class="last${win ? " win" : ""}">${win ? `${star}${win}. Well done!` : l ? `Last time: ${kgText(l.sets[0].kg)}${l.sets[0].reps ? " for " + l.sets[0].reps + " reps" : ""}, ${day(l.at)}` : "First time! Start light and find a weight that suits you."}</p>
     <div class="set hd" aria-hidden="true"><span>Set</span><span>Weight (kg)</span><span>Reps</span><span>Done</span></div>${rows}
     <div class="acts">${e.how ? `<button type="button" data-do="how" data-x="${x}" aria-expanded="${st.now.how === x}">How to do it</button>` : ""}<button type="button" data-do="swap" data-x="${x}">Need a swap?</button></div>
     ${window.reframeWorking?.(it.as) ? `<button type="button" class="plain working" data-do="working" data-x="${x}">What’s this working?</button>` : ""}
@@ -126,7 +144,8 @@ const act = {
     st.restEnd = s.done && rest ? Date.now() + rest * 1000 : 0;
     if (s.done && it.sets.every(y => y.done)) {
       const n = st.now.items.findIndex(y => !y.sets.every(z => z.done));
-      st.now.open = n; render(); (n < 0 ? $("#note") : $("#ex-" + n)).scrollIntoView({ block: n < 0 ? "center" : "start" }); return;
+      // If they've just beaten last time, keep that card in view above the next one.
+      st.now.open = n; render(); (n < 0 ? $("#note") : $("#ex-" + (n === x + 1 && winFor(it.as, it.sets) ? x : n))).scrollIntoView({ block: n < 0 ? "center" : "start" }); return;
     }
     render(); focusBack(b);
   },
@@ -158,13 +177,13 @@ const act = {
 function finish() {
   const n = st.now, sets = [], better = [];
   n.session.exercises.forEach((e, x) => {
-    const it = n.items[x], done = it.sets.map((s, i) => ({ ...s, set: i + 1 })).filter(s => s.done), before = lastFor(it.as);
-    if (done.length && before) { const a = Math.max(...done.map(s => s.kg ?? 0)), z = Math.max(...before.sets.map(s => s.kg ?? 0)); if (a > z) better.push(`${esc(it.as)}: ${a} kg, up from ${z} kg`); }
+    const it = n.items[x], done = it.sets.map((s, i) => ({ ...s, set: i + 1 })).filter(s => s.done), win = winFor(it.as, it.sets);
+    if (win) better.push(`${esc(it.as)}: ${win.replace(" than last time", "")}`);
     for (const s of done) sets.push({ exercise: e.name, performed_as: it.as, set: s.set, kg: s.kg, reps: s.reps });
   });
   st.waiting.push({ id: newId(), onboarding_id: st.info.onboarding_id, session_name: n.session.name, started_at: n.started_at, finished_at: new Date().toISOString(), note: n.note.trim().slice(0, 2000), sets });
   st.now = null; st.restEnd = 0; location.hash = "today"; render();
-  const well = saved => sheet(`<h2>well done${st.info.first_name && st.info.first_name !== "Client" ? ", " + esc(st.info.first_name) : ""}!</h2><p id="saved" role="status">${saved}</p>${better.length ? `<p style="margin-top:14px">You went heavier on:</p><p>${better.join("<br>")}</p>` : ""}<div class="gap" style="margin-top:20px"><button type="button" class="main" data-do="close">Done</button></div>`);
+  const well = saved => sheet(`<h2>well done${st.info.first_name && st.info.first_name !== "Client" ? ", " + esc(st.info.first_name) : ""}!</h2><p id="saved" role="status">${saved}</p>${better.length ? `<p style="margin-top:14px">You did more than last time:</p><p>${better.join("<br>")}</p>` : ""}<div class="gap" style="margin-top:20px"><button type="button" class="main" data-do="close">Done</button></div>`);
   if (previewId) { st.workouts.push(st.waiting.pop()); render(); well("This is a preview, so it wasn’t saved."); return; }
   well("Saving…");
   send().then(() => { const p = $("#saved"); if (p) p.textContent = st.waiting.length ? "It’s safe on this phone, and will send next time you open this page with signal." : `${count(sets.length, "set")} saved.`; });
