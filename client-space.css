@@ -30,8 +30,8 @@ section{margin-top:44px}section>h2{margin-bottom:6px}section>h2+.soft{margin-bot
 .week{display:flex;gap:8px;margin:14px 0 10px}.week i{height:7px;flex:1;border-radius:9px;background:var(--stone)}.week i.on{background:var(--gold)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}.chips [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--canvas)}
 .food{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
-.food button{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;text-align:left;padding:0 16px 0 0;border:0;background:var(--paper);border-radius:18px;overflow:hidden}
-.food svg{width:96px;height:118px;display:block;background:var(--stone)}.food b{display:block;font:400 22px/1.12 var(--serif);margin-bottom:5px}
+.dish{display:grid;grid-template-rows:1fr auto}.food .open{width:100%;display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;text-align:left;padding:0 58px 0 0;border:0;background:var(--paper);border-radius:18px;overflow:hidden}
+.open svg{width:96px;height:118px;display:block;background:var(--stone)}.food b{display:block;font:400 22px/1.12 var(--serif);margin-bottom:5px}
 .meals{display:flex;overflow-x:auto;gap:clamp(13px,4vw,24px);margin:22px 0 4px;border-bottom:1px solid var(--sand)}.meals button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 0;flex:none;color:var(--soft)}.meals [aria-pressed=true]{border-color:var(--gold);color:var(--ink)}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
 .item{display:flex;align-items:center;gap:12px;min-height:44px;margin:0;border-bottom:1px solid var(--sand);font-size:16px;color:var(--ink);cursor:pointer}.item input{width:22px;min-height:0;height:22px;margin:0;accent-color:var(--gold);flex:none}.item input:checked+span{text-decoration:line-through;color:var(--soft)}
@@ -66,6 +66,13 @@ details{border-bottom:1px solid var(--sand)}summary{display:grid;grid-template-c
 .doc{display:grid;grid-template-columns:132px minmax(0,1fr);gap:18px;align-items:center;width:100%;text-align:left;margin-top:14px;padding:12px;background:var(--paper);border-color:var(--stone);border-radius:18px}.doc:hover{border-color:var(--gold)}.doc b{display:block;font:400 26px/1.1 var(--serif);margin-bottom:4px}.doc .soft{display:block}.doc .pill{display:block;margin-top:8px;text-decoration:underline;text-underline-offset:4px}
 .cover{position:relative;display:grid;place-items:center;aspect-ratio:1.25;background:var(--sand);border-radius:10px;overflow:hidden}.cover svg{position:absolute;width:92%;height:92%}.cover span{position:relative;font:300 17px/1.05 var(--serif);text-transform:lowercase;text-align:center;width:min-content;max-width:56%}
 @media(min-width:820px){.docs{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}}
+
+/* Favourite recipes. */
+.heart{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;flex:none}.heart svg,.loved svg{fill:none;stroke:var(--gold);stroke-width:1.5;stroke-linejoin:round}.heart svg{width:26px;height:26px}.heart[aria-pressed=true] svg,.loved[aria-pressed=true] svg{fill:var(--gold)}
+.dish .heart{grid-area:1/1;place-self:center end;margin-right:5px}.dish .open{grid-area:1/1}.loved{display:inline-flex;align-items:center;gap:8px}.loved svg{width:18px;height:18px}
+.name{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.name .heart{margin:-7px -8px 0 0}
+.oops{font-size:14px;color:var(--soft)}.oops:not(:empty){padding:8px 4px 0}
+@media(prefers-reduced-motion:no-preference){.heart svg{transition:fill .15s}.heart:active svg{transform:scale(.88)}}
 
 /* The guides menu: three lines that open a panel from the side. */
 .gbar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--canvas);margin-inline:-20px;padding:6px 20px}

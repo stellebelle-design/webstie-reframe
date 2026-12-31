@@ -18,7 +18,7 @@ const wa = `https://wa.me/${PHONE}?text=${encodeURIComponent("Hi Estelle!")}`;
 
 let db, user, preview = false, loadedAt = 0, busy = null;
 let me = null; // Everything read from the database.
-let ui = { meal: "All", tags: [], list: [], fields: {}, open: {} }; // What they've tapped or typed.
+let ui = { meal: "All", tags: [], loved: false, list: [], fields: {}, open: {} }; // What they've tapped or typed.
 const listKey = () => "reframe-list-" + user.id;
 const keepList = () => { if (!preview) try { localStorage.setItem(listKey(), JSON.stringify(ui.list)); } catch { /* Private browsing: it lasts while the page is open. */ } };
 
@@ -82,6 +82,10 @@ const inSection = id => guides().filter(g => groupOf(g) === id);
 const sectionNow = () => SECTIONS.find(([id]) => location.hash === "#guides-" + id);
 const guideBar = (label, back = "") => `<div class="gbar"><button type="button" class="lines" data-do="menu" aria-haspopup="dialog" aria-label="Guides menu${label === "guides menu" ? "" : ", showing " + label}"><i aria-hidden="true"></i><span>${label}</span></button>${back}</div>`;
 const helpFor = id => { const list = guides().filter(([, g]) => g.helps?.includes(id)); return list.length ? `<h3>Here’s something that might help</h3>${list.map(([key, g]) => `<button type="button" class="row" data-do="tab" data-v="${esc(key)}"><span><b>${esc(g.title)}</b><span class="soft">${esc(g.line)}</span></span><span class="pill">Open</span></button>`).join("")}` : ""; };
+const loved = r => !!me.favourites?.includes(String(r.id));
+const heartShape = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.300C5.600 15.700 3 12.400 3 8.900 3 6.200 5.100 4.200 7.600 4.200c1.800 0 3.400 1 4.400 2.700 1-1.700 2.600-2.700 4.400-2.700C18.900 4.200 21 6.200 21 8.900c0 3.500-2.600 6.800-9 11.400z"/></svg>';
+// No hearts at all if their favourites couldn't be read, so nobody taps one that can't save.
+const heart = r => me.favourites ? `<button type="button" class="heart" data-do="heart" data-v="${esc(r.id)}" aria-pressed="${loved(r)}" aria-label="Favourite: ${esc(r.title)}">${heartShape}</button>` : "";
 const chip = (d, t, on) => `<button type="button" data-do="${d}" data-v="${esc(t)}" aria-pressed="${on}">${esc(t)}</button>`;
 
 const views = {
@@ -98,11 +102,11 @@ ${mindGuides().length ? `<section><h2>bit stuck?</h2><p class="soft">I’ve made
 <section>${note()}<p class="soft" style="margin-top:22px">I’m a coach and a psychology student, not a therapist. If things feel heavier than a hard week, please speak to your GP or someone you trust.</p></section>`,
 
 kitchen: () => {
-  const list = (me.recipes || []).filter(r => (!MEALS[ui.meal] || MEALS[ui.meal].includes(r.category)) && ui.tags.every(t => (r.tags || []).includes(t)));
+  const list = (me.recipes || []).filter(r => (!MEALS[ui.meal] || MEALS[ui.meal].includes(r.category)) && ui.tags.every(t => (r.tags || []).includes(t)) && (!ui.loved || loved(r)));
   return `<h1 style="margin-top:20px">the reframe kitchen</h1><p style="margin-top:10px">Food is meant to be enjoyed and loved. Here are some of my favourite recipes that I actually make.</p>
-${me.recipes?.length ? `<div class="meals" role="group" aria-label="Meal">${Object.keys(MEALS).map(m => chip("meal", m, m === ui.meal)).join("")}</div><div class="chips" role="group" aria-label="What sort of day is it?">${TAGS.map(t => chip("tag", t, ui.tags.includes(t))).join("")}</div>` : ""}
+${me.recipes?.length ? `<div class="meals" role="group" aria-label="Meal">${Object.keys(MEALS).map(m => chip("meal", m, m === ui.meal)).join("")}</div><div class="chips" role="group" aria-label="What sort of day is it?">${me.favourites ? `<button type="button" class="loved" data-do="loved" aria-pressed="${ui.loved}">${heartShape}My favourites</button>` : ""}${TAGS.map(t => chip("tag", t, ui.tags.includes(t))).join("")}</div>` : ""}
 ${ui.tags.includes("Cheap") && me.content?.["guide-budget-food"] ? `<button type="button" class="row" data-do="tab" data-v="guide-budget-food" style="margin-bottom:18px"><span><b>Good food on a budget</b><span class="soft">My guide to eating well without spending loads</span></span><span class="pill">Open</span></button>` : ""}
-${!me.recipes ? `<div class="box">${failed}</div>` : !me.recipes.length ? '<div class="box"><p>My recipes are on their way.</p></div>' : list.length ? `<div class="food">${list.map(r => `<button type="button" data-do="recipe" data-v="${esc(r.id)}">${r.photo ? `<img class="pic" src="${esc(r.photo)}" alt="" loading="lazy">` : window.reframeDrawing(r)}<span><b>${esc(r.title)}</b><span class="soft">${time(r)}</span></span></button>`).join("")}</div>` : `<div class="box"><p>Nothing matches all of those yet.</p><button type="button" class="plain" data-do="clear">Clear my filters</button></div>`}
+${!me.recipes ? `<div class="box">${failed}</div>` : !me.recipes.length ? '<div class="box"><p>My recipes are on their way.</p></div>' : list.length ? `<div class="food">${list.map(r => `<div class="dish"><button type="button" class="open" data-do="recipe" data-v="${esc(r.id)}">${r.photo ? `<img class="pic" src="${esc(r.photo)}" alt="" loading="lazy">` : window.reframeDrawing(r)}<span><b>${esc(r.title)}</b><span class="soft">${time(r)}</span></span></button>${heart(r)}<p class="oops" role="status" data-oops="${esc(r.id)}"></p></div>`).join("")}</div>` : ui.loved && !me.favourites?.length ? '<div class="box"><p>No favourites yet. Tap the heart on a recipe you love, and it’ll be here waiting for you.</p><button type="button" class="plain" data-do="clear">See all the recipes</button></div>' : `<div class="box"><p>Nothing matches all of those yet.</p><button type="button" class="plain" data-do="clear">Clear my filters</button></div>`}
 <div class="two"><section id="shop"><h2>your shopping list</h2><p class="soft">Open a recipe and add what you need. Your list stays on this device.</p>
 <div class="box">${ui.list.length ? ui.list.map((x, i) => `<label class="item"><input type="checkbox" id="it-${i}" data-item="${i}" ${x.done ? "checked" : ""}><span>${esc(x.t)}</span></label>`).join("") : "<p>Your list is empty. Add a recipe to start it.</p>"}
 <label>Add something else<input id="add" maxlength="80" placeholder="Milk" enterkeyhint="done"></label>
@@ -161,6 +165,7 @@ const redraw = () => { const y = scrollY, at = document.activeElement, d = at?.d
 const pop = (html, cls = "") => { const d = $("#pop"); d.className = cls; d.innerHTML = html; if (!d.open) d.showModal(); d.scrollTop = 0; };
 const shut = '<button type="button" data-do="close">Close</button>';
 const put = t => { if (!ui.list.some(x => x.t.toLowerCase() === t.toLowerCase())) ui.list.push({ t, done: false }); };
+const hearting = new Set(); // Hearts still saving, so a double tap counts once.
 const wrong = "That didn’t save. Please check your signal and try again.";
 
 const act = {
@@ -170,7 +175,25 @@ menu: () => { const now = shown === "guides" ? sectionNow()?.[0] || "" : ui.sect
   pop(`<div class="top"><h2>guides</h2><button type="button" class="plain" data-do="close">Close</button></div>${item("", "all guides", guides().length)}${SECTIONS.filter(([id]) => id === "links" || inSection(id).length).map(([id, title]) => item(id, title, inSection(id).length)).join("")}`, "side"); },
 meal: v => { ui.meal = v; redraw(); },
 tag: v => { ui.tags = ui.tags.includes(v) ? ui.tags.filter(x => x !== v) : [...ui.tags, v]; redraw(); },
-clear: () => { ui.meal = "All"; ui.tags = []; redraw(); },
+loved: () => { ui.loved = !ui.loved; redraw(); },
+heart: async id => {
+  if (hearting.has(id)) return; hearting.add(id);
+  const on = !me.favourites.includes(id), say = t => document.querySelectorAll("[data-oops]").forEach(p => { if (p.dataset.oops === id) p.textContent = t; });
+  const show = yes => {
+    me.favourites = me.favourites?.filter(x => x !== id).concat(yes ? id : []) || null;
+    // In the favourites list the recipe comes or goes, so that list is drawn again. Otherwise only the heart changes.
+    if (ui.loved && shown === "kitchen") { const here = document.activeElement?.closest(".dish"); redraw(); if (here && !yes) $(".loved")?.focus({ preventScroll: true }); }
+    document.querySelectorAll(".heart").forEach(b => { if (b.dataset.v === id) b.setAttribute("aria-pressed", yes); });
+  };
+  say(""); show(on); // It fills straight away, and goes back if it doesn't save.
+  try {
+    const { error } = preview ? {} : on ? await db.from("client_favourites").insert({ recipe_id: id }) : await db.from("client_favourites").delete().eq("user_id", user.id).eq("recipe_id", id);
+    if (error && error.code !== "23505") throw error; // 23505: already saved from another device.
+    if (me.favourites && me.favourites.includes(id) !== on) show(on); // The page was refreshed while it saved.
+  } catch (error) { console.error("Could not save a favourite:", error?.message || error); show(!on); say(wrong); }
+  finally { hearting.delete(id); }
+},
+clear: () => { ui.meal = "All"; ui.tags = []; ui.loved = false; redraw(); },
 put: v => { me.recipes.find(r => String(r.id) === v).ingredients.forEach(put); keepList(); draw(); $("#putted").textContent = "Added to your shopping list."; },
 add: () => { const t = $("#add").value.trim(); if (t) { put(t); ui.fields.add = ""; keepList(); redraw(); } $("#add").focus({ preventScroll: true }); },
 empty: () => { ui.list = []; keepList(); redraw(); },
@@ -183,7 +206,7 @@ save: async () => {
 moment: v => { const m = moments().find(x => x.id === v), go = m.go && (m.go[0] === "message" ? `<a class="btn main" href="${wa}" target="_blank" rel="noopener">${esc(m.go[1])}</a>` : `<button type="button" class="main" data-do="tab" data-v="${esc(m.go[0])}">${esc(m.go[1])}</button>`);
   pop(`<p class="thought"><s>${esc(m.thought)}</s></p><p class="re">${esc(m.reframe)}</p><p>${esc(m.text)}</p><div class="box sand"><h3 style="margin-top:0">Try this now</h3><p>${esc(m.now)}</p></div>${m.more ? `<p class="soft" style="margin-top:14px">${esc(m.more)}</p>` : ""}${helpFor(v)}<div class="acts">${go || ""}${shut}</div>`); },
 recipe: v => { const r = me.recipes.find(x => String(x.id) === v), facts = [r.calories && r.calories + " kcal", r.protein && r.protein + "g protein", r.carbohydrates && r.carbohydrates + "g carbs", r.fat && r.fat + "g fat"].filter(Boolean).join(", ");
-  pop(`${r.photo ? `<img class="photo" src="${esc(r.photo)}" alt="">` : ""}<h2 style="text-transform:none">${esc(r.title)}</h2>${r.description ? `<p style="margin-top:8px">${esc(r.description)}</p>` : ""}<p class="soft" style="margin-top:6px">${time(r)}</p><h3>What you need</h3><ul>${(r.ingredients || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul><h3>How I make it</h3><ol>${(r.instructions || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol><div class="box"><p><b style="font-weight:500">Allergens:</b> ${esc(r.allergens || "I haven’t listed these yet, so please ask me.")}</p>${r.swap ? `<p><b style="font-weight:500">Swap:</b> ${esc(r.swap)}</p>` : ""}</div><p class="soft" style="margin-top:14px">If you have an allergy, always check the packets too.${facts ? ` Roughly, per serving: ${esc(facts)}.` : ""}</p><p id="putted" role="status"></p><div class="acts"><button type="button" class="main" data-do="put" data-v="${esc(r.id)}">Add to my shopping list</button>${shut}</div>`); },
+  pop(`${r.photo ? `<img class="photo" src="${esc(r.photo)}" alt="">` : ""}<div class="name"><h2 style="text-transform:none">${esc(r.title)}</h2>${heart(r)}</div><p class="oops" role="status" data-oops="${esc(r.id)}"></p>${r.description ? `<p style="margin-top:8px">${esc(r.description)}</p>` : ""}<p class="soft" style="margin-top:6px">${time(r)}</p><h3>What you need</h3><ul>${(r.ingredients || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul><h3>How I make it</h3><ol>${(r.instructions || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol><div class="box"><p><b style="font-weight:500">Allergens:</b> ${esc(r.allergens || "I haven’t listed these yet, so please ask me.")}</p>${r.swap ? `<p><b style="font-weight:500">Swap:</b> ${esc(r.swap)}</p>` : ""}</div><p class="soft" style="margin-top:14px">If you have an allergy, always check the packets too.${facts ? ` Roughly, per serving: ${esc(facts)}.` : ""}</p><p id="putted" role="status"></p><div class="acts"><button type="button" class="main" data-do="put" data-v="${esc(r.id)}">Add to my shopping list</button>${shut}</div>`); },
 allwins: () => { ui.allWins = true; redraw(); },
 win: async b => {
   const win = $("#win").value.trim(), button = $('[data-do="win"]');
@@ -236,7 +259,7 @@ async function load() {
     need(own("client_programme_schedules", "programme_start_date").maybeSingle())
   ]);
   const none = Promise.resolve(null), start = schedule?.programme_start_date || "";
-  const [workouts, checkins, reviewRows, reflections, wins, noteRow, content, recipes] = await Promise.all([
+  const [workouts, checkins, reviewRows, reflections, wins, noteRow, content, recipes, favourites] = await Promise.all([
     maybe(own("client_workouts", "session_name,finished_at,sets").order("finished_at", { ascending: false }).limit(200), []),
     maybe(own("client_checkins", "week_start,energy,mood,confidence,consistency,wins,support_needed,coach_feedback").order("week_start", { ascending: false }).limit(12), []),
     maybe(own("client_progress_reviews", "period_start,period_end,progress_summary,wins,challenges,next_goals,coach_feedback").order("period_start", { ascending: false }).limit(12), []),
@@ -244,7 +267,8 @@ async function load() {
     coaching ? maybe(own("client_wins", "id,win,created_at").order("created_at"), null) : none,
     coaching ? maybe(own("client_notes", "note").maybeSingle(), null) : none,
     coaching ? maybe(db.from("client_content").select("key,body"), null) : none,
-    coaching ? readRecipes(maybe) : none
+    coaching ? readRecipes(maybe) : none,
+    coaching ? maybe(own("client_favourites", "recipe_id"), null) : none
   ]);
   const paid = bought.filter(p => ["paid", "active"].includes(p.payment_status)), open = new Set(ready.filter(r => r.is_ready).map(r => r.purchase_id));
   const readyForm = formRows.find(f => open.has(f.purchase_id)), old = me;
@@ -255,6 +279,7 @@ async function load() {
     todo: !!paid[0] && !formRows.some(f => f.purchase_id === paid[0].id), form: !!formRows.length, ready: !!readyForm, start,
     workouts: workouts.reverse(), checkins, reviews: reviewRows.filter(r => !start || r.period_start >= start), reflections,
     wins, note: noteRow?.note || "", content: content && Object.fromEntries(content.map(c => [c.key, c.body])), recipes,
+    favourites: favourites && favourites.map(f => String(f.recipe_id)),
     name: old?.name || "", programme: old?.programme || null, sheet: old?.sheet || "", finding: !!readyForm
   };
   // The phone workout page keeps a copy, so the next session can show straight away.
@@ -278,10 +303,10 @@ async function findProgramme(id) {
   me.lost = programme.status === "rejected" && copy.status === "rejected"; me.finding = false;
   if (["today", "train", "simple"].includes(shown)) redraw();
 }
-const refresh = () => busy ||= (preview ? previewData().then(d => { d.wins = me.wins; me = d; }) : load()).then(() => { loadedAt = Date.now(); }).then(() => redraw()).catch(error => console.error("Could not refresh:", error?.message || error)).finally(() => busy = null);
+const refresh = () => busy ||= (preview ? previewData().then(d => { d.wins = me.wins; d.favourites = me.favourites; me = d; }) : load()).then(() => { loadedAt = Date.now(); }).then(() => redraw()).catch(error => console.error("Could not refresh:", error?.message || error)).finally(() => busy = null);
 const previewData = async () => { // For Estelle: the plain space, as a new coaching client sees it, with the real recipes, words and guides.
   const [recipes, content] = await Promise.all([readRecipes(async (q, other) => { const { data, error } = await q; return error ? other : data; }), db.from("client_content").select("key,body")]);
-  return { coaching: true, name: "Estelle", sheet: "", recipes, content: content.data && Object.fromEntries(content.data.map(c => [c.key, c.body])), workouts: [], checkins: [], reviews: [], reflections: [], wins: [] };
+  return { coaching: true, name: "Estelle", sheet: "", recipes, content: content.data && Object.fromEntries(content.data.map(c => [c.key, c.body])), workouts: [], checkins: [], reviews: [], reflections: [], wins: [], favourites: [] };
 };
 
 document.addEventListener("click", e => { const b = e.target.closest("[data-do]"); if (b) act[b.dataset.do](b.dataset.v); else if (e.target === $("#pop")) $("#pop").close(); });
