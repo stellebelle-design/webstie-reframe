@@ -73,7 +73,8 @@ const lifts = () => {
 const guides = () => Object.entries(me.content || {}).filter(([key]) => key.startsWith("guide-")).sort((a, b) => a[1].order - b[1].order);
 const docCard = ([key, g]) => `<button type="button" class="doc" data-do="tab" data-v="${esc(key)}"><span class="cover">${ring()}<span>${esc(g.short || g.title)}</span></span><span><b>${esc(g.title)}</b><span class="soft">${esc(g.line)}</span><span class="pill">Open</span></span></button>`;
 // A guide's "group" says which page it belongs to, and "helps" lists the mindset buttons it goes with.
-const mindGuides = () => guides().filter(([, g]) => g.group === "mind");
+// "mindset" also shows a guide from another section on the Mindset page, after the ones that live there.
+const mindGuides = () => [...guides().filter(([, g]) => g.group === "mind"), ...guides().filter(([, g]) => g.group !== "mind" && g.mindset)];
 // The guides page has a section for each group. These three were saved as "start" before fitness had its own section.
 const FITNESS = ["guide-muscles", "guide-moves", "guide-overload"];
 const groupOf = ([key, g]) => FITNESS.includes(key) ? "fitness" : ["start", "fitness", "mind"].includes(g.group) ? g.group : "food";
@@ -81,7 +82,7 @@ const SECTIONS = [["start", "getting started"], ["fitness", "fitness"], ["food",
 const inSection = id => guides().filter(g => groupOf(g) === id);
 const sectionNow = () => SECTIONS.find(([id]) => location.hash === "#guides-" + id);
 const guideBar = (label, back = "") => `<div class="gbar"><button type="button" class="lines" data-do="menu" aria-haspopup="dialog" aria-label="Guides menu${label === "guides menu" ? "" : ", showing " + label}"><i aria-hidden="true"></i><span>${label}</span></button>${back}</div>`;
-const helpFor = id => { const list = guides().filter(([, g]) => g.helps?.includes(id)); return list.length ? `<h3>Here’s something that might help</h3>${list.map(([key, g]) => `<button type="button" class="row" data-do="tab" data-v="${esc(key)}"><span><b>${esc(g.title)}</b><span class="soft">${esc(g.line)}</span></span><span class="pill">Open</span></button>`).join("")}` : ""; };
+const helpFor = id => { const list = mindGuides().filter(([, g]) => g.helps?.includes(id)); return list.length ? `<h3>Here’s something that might help</h3>${list.map(([key, g]) => `<button type="button" class="row" data-do="tab" data-v="${esc(key)}"><span><b>${esc(g.title)}</b><span class="soft">${esc(g.line)}</span></span><span class="pill">Open</span></button>`).join("")}` : ""; };
 const loved = r => !!me.favourites?.includes(String(r.id));
 const heartShape = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.300C5.600 15.700 3 12.400 3 8.900 3 6.200 5.100 4.200 7.600 4.200c1.800 0 3.400 1 4.400 2.700 1-1.700 2.600-2.700 4.400-2.700C18.900 4.200 21 6.200 21 8.900c0 3.500-2.600 6.800-9 11.400z"/></svg>';
 // No hearts at all if their favourites couldn't be read, so nobody taps one that can't save.
